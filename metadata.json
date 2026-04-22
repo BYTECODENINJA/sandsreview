@@ -1,0 +1,5 @@
+{
+  "name": "SandTrack",
+  "description": "A comprehensive platform for tracking sand sites, monitoring status, and reporting environmental or illegal mining issues.",
+  "requestFramePermissions": ["camera"]
+}

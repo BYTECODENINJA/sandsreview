@@ -1,0 +1,167 @@
+import React, { useState } from "react";
+import { useAdmin } from "@/lib/useAdmin";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  LayoutDashboard,
+  Map,
+  Users,
+  MessageSquareWarning,
+  Newspaper,
+  BarChart,
+  LogOut,
+  ShieldCheck,
+  Plus
+} from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import { AdminOverview } from "./AdminOverview";
+import { AdminManageSites } from "./AdminManageSites";
+import { AdminManageOfficers } from "./AdminManageOfficers";
+import { AdminManageReports } from "./AdminManageReports";
+import { AdminManageBlogs } from "./AdminManageBlogs";
+import { AdminAnalytics } from "./AdminAnalytics";
+import { MakueniLogo } from "@/components/MakueniLogo";
+
+export function AdminDashboard() {
+  const { loading } = useAdmin();
+  const { profile, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState("overview");
+
+  if (loading) {
+    return (
+      <div className="h-screen w-full bg-slate-900 flex justify-center items-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const getTabTitle = () => {
+     switch(activeTab) {
+       case "overview": return "Dashboard";
+       case "analytics": return "Analytics";
+       case "officers": return "Team Structure";
+       case "sites": return "Sandsites Control";
+       case "reports": return "Incident Reports";
+       case "blogs": return "Support & Comms";
+       default: return "Dashboard";
+     }
+  };
+
+  return (
+    <div className="h-screen w-full bg-slate-900 flex overflow-hidden font-sans">
+      <Tabs defaultValue="overview" onValueChange={setActiveTab} className="flex h-full w-full">
+        
+        {/* Left Sidebar */}
+        <div className="w-[260px] shrink-0 flex flex-col justify-between py-8 px-4 text-white">
+          <div>
+            <div className="flex items-center gap-3 px-4 mb-10">
+               <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
+               <span className="font-bold text-xl tracking-tight text-white leading-none">Sandsite<span className="text-green-400">.</span></span>
+            </div>
+
+            <div className="px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Navigation</div>
+            
+            <TabsList className="flex flex-col h-auto bg-transparent space-y-2 p-0 px-2 w-full">
+              <TabsTrigger
+                value="overview"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <LayoutDashboard className="h-4 w-4 mr-3" /> Dashboard
+              </TabsTrigger>
+              <TabsTrigger
+                value="analytics"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <BarChart className="h-4 w-4 mr-3" /> Analytics
+              </TabsTrigger>
+              <TabsTrigger
+                value="officers"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <Users className="h-4 w-4 mr-3" /> Officers
+              </TabsTrigger>
+              <TabsTrigger
+                value="reports"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <MessageSquareWarning className="h-4 w-4 mr-3" /> Reports
+              </TabsTrigger>
+              <TabsTrigger
+                value="sites"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <Map className="h-4 w-4 mr-3" /> Sandsites
+              </TabsTrigger>
+              <TabsTrigger
+                value="blogs"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <Newspaper className="h-4 w-4 mr-3" /> Blogs
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          {/* Bottom Profile Area */}
+          <div className="px-2">
+            <div className="px-2 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">User Account</div>
+            <div className="flex items-center gap-3 px-2 hover:bg-white/5 p-2 rounded-2xl transition-colors cursor-pointer mb-2">
+               <div className="w-10 h-10 rounded-full bg-green-500/20 text-green-400 border border-green-400/30 flex items-center justify-center shrink-0">
+                  <span className="font-black text-sm">{profile?.name?.charAt(0) || 'D'}</span>
+               </div>
+               <div className="flex-1 min-w-0">
+                 <div className="text-sm font-semibold truncate text-white">{profile?.name || 'Administrator'}</div>
+                 <div className="text-[10px] text-slate-400 truncate uppercase mt-0.5 tracking-wider">#{profile?.uid?.substring(0,8) || 'dela-1974'}</div>
+               </div>
+            </div>
+            
+            <Button 
+               variant="ghost" 
+               onClick={logout} 
+               className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-2xl h-12"
+            >
+               <LogOut className="h-4 w-4 mr-3" /> Sign Out
+            </Button>
+          </div>
+        </div>
+
+        {/* Main Nested Dashboard Area */}
+        <div className="flex-1 bg-slate-50/95 my-3 mr-3 rounded-[32px] overflow-hidden flex flex-col relative shadow-2xl border border-slate-700/50">
+          
+          {/* Dashboard specific Header block mimicking the image */}
+          <div className="px-10 py-8 flex justify-between items-center shrink-0 z-10 w-full mb-2">
+             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{getTabTitle()}</h1>
+             {activeTab === 'overview' ? (
+               <Button className="rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-semibold px-5 h-10 border-none shadow-md text-xs">
+                 Add Custom Widget
+               </Button>
+             ) : (
+                 <div className="h-10"></div> /* Placeholder for balance */
+             )}
+          </div>
+
+          {/* Scrollable Main Content */}
+          <div className="flex-1 overflow-y-auto px-10 pb-10 custom-scrollbar">
+            <TabsContent value="overview" className="mt-0 outline-none h-full">
+              <AdminOverview />
+            </TabsContent>
+            <TabsContent value="analytics" className="mt-0 outline-none h-full">
+              <AdminAnalytics />
+            </TabsContent>
+            <TabsContent value="officers" className="mt-0 outline-none h-full">
+              <AdminManageOfficers />
+            </TabsContent>
+            <TabsContent value="sites" className="mt-0 outline-none h-full">
+              <AdminManageSites />
+            </TabsContent>
+            <TabsContent value="reports" className="mt-0 outline-none h-full">
+              <AdminManageReports />
+            </TabsContent>
+            <TabsContent value="blogs" className="mt-0 outline-none h-full">
+              <AdminManageBlogs />
+            </TabsContent>
+          </div>
+        </div>
+      </Tabs>
+    </div>
+  );
+}

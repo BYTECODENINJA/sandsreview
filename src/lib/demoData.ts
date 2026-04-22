@@ -1,0 +1,270 @@
+// DEPRECATED: This file is no longer used.
+// Demo data is now seeded on the backend via prisma/seed.ts
+// This file is kept for reference only and should not be imported.
+
+import { SandSite, BlogPost, Report, UserProfile } from '../types';
+
+// Only run seeding in development
+const IS_DEV = false; // DISABLED - Use backend seeding instead
+
+/* ── Sites ─────────────────────────────────────────────────────────────────── */
+const DEMO_SITES: (Omit<SandSite, 'id'> & { lat: number; lng: number; officerName?: string })[] = [
+  {
+    name: 'Kaiti River Site A',
+    location: 'Wote, Makueni',
+    status: 'active',
+    condition: 'safe',
+    description: 'A well-managed site with strict environmental compliance and community oversight. Regular audits conducted monthly.',
+    photoUrl: 'https://picsum.photos/seed/site1/800/600',
+    lat: -1.785,
+    lng: 37.635,
+    officerName: 'James Mutua',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 90,
+  },
+  {
+    name: 'Muooni River Bend',
+    location: 'Kibwezi, Makueni',
+    status: 'review',
+    condition: 'risky',
+    description: 'Currently under review due to reports of excessive harvesting beyond the permitted depth.',
+    photoUrl: 'https://picsum.photos/seed/site2/800/600',
+    lat: -2.418,
+    lng: 37.966,
+    officerName: 'Alice Ndolo',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 60,
+  },
+  {
+    name: 'Thwake Junction Site',
+    location: 'Kathonzweni, Makueni',
+    status: 'closed',
+    condition: 'illegal',
+    description: 'Closed indefinitely following illegal mining activities that damaged the river bank stability.',
+    photoUrl: 'https://picsum.photos/seed/site3/800/600',
+    lat: -1.972,
+    lng: 37.838,
+    officerName: 'Peter Kioko',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 120,
+  },
+  {
+    name: 'Mbooni Hills Basin',
+    location: 'Mbooni, Makueni',
+    status: 'active',
+    condition: 'safe',
+    description: 'A high-yield site with advanced monitoring systems and community-led security patrols.',
+    photoUrl: 'https://picsum.photos/seed/site4/800/600',
+    lat: -1.636,
+    lng: 37.645,
+    officerName: 'Grace Mwende',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 45,
+  },
+  {
+    name: 'Sultan Hamud Riverbed',
+    location: 'Sultan Hamud, Makueni',
+    status: 'active',
+    condition: 'safe',
+    description: 'Strategically located site serving the northern transport corridor with strict volume controls.',
+    photoUrl: 'https://picsum.photos/seed/site5/800/600',
+    lat: -2.032,
+    lng: 37.311,
+    officerName: 'David Musyoka',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 30,
+  },
+  {
+    name: 'Makindu River Crossing',
+    location: 'Makindu, Makueni',
+    status: 'review',
+    condition: 'risky',
+    description: 'Monitoring for potential erosion risks during the upcoming rainy season. Equipment checks ongoing.',
+    photoUrl: 'https://picsum.photos/seed/site6/800/600',
+    lat: -2.283,
+    lng: 37.827,
+    officerName: 'Sarah Kamau',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 15,
+  },
+  {
+    name: 'Athi River North Bank',
+    location: 'Athi River, Machakos',
+    status: 'active',
+    condition: 'safe',
+    description: 'A licensed extraction point on the north bank with automated flow monitoring equipment installed.',
+    photoUrl: 'https://picsum.photos/seed/site7/800/600',
+    lat: -1.455,
+    lng: 37.001,
+    officerName: 'Moses Odhiambo',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 20,
+  },
+  {
+    name: 'Kibwezi Forest Quarry',
+    location: 'Kibwezi West, Makueni',
+    status: 'closed',
+    condition: 'illegal',
+    description: 'Operations halted by court order pending environmental impact assessment review.',
+    photoUrl: 'https://picsum.photos/seed/site8/800/600',
+    lat: -2.393,
+    lng: 37.720,
+    officerName: 'Unassigned',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 200,
+  },
+];
+
+/* ── Blogs ─────────────────────────────────────────────────────────────────── */
+const DEMO_BLOGS: Omit<BlogPost, 'id'>[] = [
+  {
+    title: 'New Environmental Guidelines for 2026',
+    subtitle: 'Updated regulations take effect from January',
+    excerpt: 'The Makueni Sand Authority has released updated guidelines to ensure sustainable harvesting practices across all registered sites.',
+    content: 'Full details of the new guidelines include depth restrictions, seasonal closures during the long rains, and mandatory community benefit sharing models. All site operators must comply by Q2 2026.\n\n## Key Changes\n\n- Maximum extraction depth reduced from 2m to 1.5m\n- Mandatory 48hr reporting for any incident\n- Community levy increased from 10% to 15%\n\nSite officers are required to conduct quarterly compliance audits.',
+    category: 'Policy',
+    imageUrl: 'https://picsum.photos/seed/blog1/800/600',
+    authorName: 'SANDS Editorial Team',
+    publisherName: 'SANDS Editorial Team',
+    publishedAt: Date.now() - 1000 * 60 * 60 * 24 * 10,
+    isPublished: true,
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 10,
+  },
+  {
+    title: 'Success Story: River Bank Restoration',
+    subtitle: 'How Kaiti community restored 5km of river bank',
+    excerpt: 'Through a joint effort between the county government and local youth groups, over 10,000 trees were planted along the degraded stretch.',
+    content: 'The Kaiti River restoration project started in March 2025 after illegal mining stripped the north bank of vegetation, causing severe erosion.\n\n## Impact So Far\n\nAfter 9 months of effort, the community reports a 60% reduction in bank erosion and a return of several fish species that had disappeared from the area.\n\nThis project is now being used as a model for other constituencies.',
+    category: 'Conservation',
+    imageUrl: 'https://picsum.photos/seed/blog2/800/600',
+    authorName: 'Conservation Desk',
+    publisherName: 'Conservation Desk',
+    publishedAt: Date.now() - 1000 * 60 * 60 * 24 * 30,
+    isPublished: true,
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 30,
+  },
+  {
+    title: 'Community Forum: Wote Town Hall Meeting',
+    subtitle: 'Residents voice concerns on sand harvesting impacts',
+    excerpt: 'Over 200 residents attended the Wote Town Hall to discuss the impact of sand harvesting on local water tables and agriculture.',
+    content: 'The meeting, facilitated by the SANDS authority, brought together farmers, site operators, local government officials, and NGO representatives.\n\n## Key Concerns Raised\n\n1. Declining water table in Wote ward\n2. Dust pollution from truck routes\n3. Road damage from heavy haulage\n\nA follow-up technical committee has been formed to investigate the water table claims.',
+    category: 'Community Update',
+    imageUrl: 'https://picsum.photos/seed/blog3/800/600',
+    authorName: 'Community Affairs Office',
+    publisherName: 'Community Affairs Office',
+    publishedAt: Date.now() - 1000 * 60 * 60 * 24 * 5,
+    isPublished: true,
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 5,
+  },
+  {
+    title: 'Quarterly Environmental Report — Q1 2026',
+    subtitle: 'Summary of environmental monitoring data',
+    excerpt: 'The Q1 2026 environmental monitoring report shows a 12% improvement in riverbank stability across monitored sites.',
+    content: 'Data collected from 8 monitoring stations across Makueni County between January and March 2026 reveals encouraging trends in environmental health.\n\n## Highlights\n\n- Turbidity levels down 18% year-on-year\n- 3 previously flagged sites upgraded from risky to safe\n- 1 new illegal operation discovered and shut down\n\nFull technical report available upon request from the County Environment Office.',
+    category: 'Environmental Report',
+    imageUrl: 'https://picsum.photos/seed/blog4/800/600',
+    authorName: 'Environmental Monitoring Unit',
+    publisherName: 'Environmental Monitoring Unit',
+    publishedAt: Date.now() - 1000 * 60 * 60 * 24 * 2,
+    isPublished: true,
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 2,
+  },
+  {
+    title: 'Draft: New Permit Application Procedure',
+    subtitle: 'Proposed streamlined digital permit system',
+    excerpt: 'The SANDS authority is proposing a new digital permit application system to reduce processing time from 30 days to 7 days.',
+    content: 'The draft procedure is currently under internal review. Key changes include online document submission, real-time status tracking, and digital payment integration.\n\nFeedback from site operators is being collected until end of April 2026.',
+    category: 'Regulations',
+    imageUrl: 'https://picsum.photos/seed/blog5/800/600',
+    authorName: 'Permits Division',
+    publisherName: 'Permits Division',
+    publishedAt: Date.now(),
+    isPublished: false,
+    createdAt: Date.now(),
+  },
+];
+
+/* ── Reports ───────────────────────────────────────────────────────────────── */
+const DEMO_REPORTS: Omit<Report, 'id'>[] = [
+  {
+    userId: 'demo-steward',
+    userName: 'John Kimani',
+    siteId: 'placeholder',
+    siteName: 'Thwake Junction Site',
+    issueType: 'illegal_mining',
+    message: 'Observed heavy machinery operating after 10pm on Friday night without any visible permits or officer supervision.',
+    status: 'investigating',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 5,
+  },
+  {
+    userId: 'demo-steward',
+    userName: 'Mary Wambua',
+    siteId: 'placeholder',
+    siteName: 'Muooni River Bend',
+    issueType: 'environmental_damage',
+    message: 'Large section of the eastern riverbank has collapsed. Approximately 15 meters of bank has fallen into the river channel.',
+    status: 'pending',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 2,
+  },
+  {
+    userId: null,
+    userName: 'Anonymous',
+    siteId: 'placeholder',
+    siteName: 'Kibwezi Forest Quarry',
+    issueType: 'unsafe_operations',
+    message: 'Workers not wearing any protective equipment. No safety cones or barriers around the excavation pits.',
+    status: 'resolved',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 14,
+  },
+  {
+    userId: 'demo-steward',
+    userName: 'Samuel Muli',
+    siteId: 'placeholder',
+    siteName: 'Makindu River Crossing',
+    issueType: 'environmental_damage',
+    message: 'Significant turbidity increase observed downstream. River appears very brown and murky. Possible illegal silt dumping.',
+    status: 'investigating',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 7,
+  },
+  {
+    userId: 'demo-steward',
+    userName: 'Faith Mutiso',
+    siteId: 'placeholder',
+    siteName: 'Kaiti River Site A',
+    issueType: 'other',
+    message: 'Permit notice board is missing. Cannot confirm if this site is currently licensed. Requesting verification.',
+    status: 'resolved',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 20,
+  },
+];
+
+/* ── Users ─────────────────────────────────────────────────────────────────── */
+const DEMO_USERS: Omit<UserProfile, 'assignedSiteId'>[] = [
+  {
+    uid: 'demo-director',
+    name: 'Director Admin',
+    email: 'director@sands.go.ke',
+    role: 'director',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 200,
+  },
+  {
+    uid: 'demo-warden-1',
+    name: 'James Mutua',
+    email: 'j.mutua@sands.go.ke',
+    role: 'warden',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 90,
+  },
+  {
+    uid: 'demo-warden-2',
+    name: 'Alice Ndolo',
+    email: 'a.ndolo@sands.go.ke',
+    role: 'warden',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 60,
+  },
+  {
+    uid: 'demo-steward',
+    name: 'John Kimani',
+    email: 'j.kimani@citizen.ke',
+    role: 'steward',
+    createdAt: Date.now() - 1000 * 60 * 60 * 24 * 30,
+  },
+];
+
+/* ── Seed function ─────────────────────────────────────────────────────────── */
+// DEPRECATED: Seeding is now handled by the backend via Prisma
+// This function is no longer used and kept only for reference
+export async function seedDemoData() {
+  console.log('[SANDS] Demo data seeding is now handled by the backend. Use: npm run prisma:seed');
+}

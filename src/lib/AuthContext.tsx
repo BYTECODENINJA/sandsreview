@@ -1,0 +1,163 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { UserProfile, UserRole } from "../types";
+import ApiClient from "./apiClient";
+
+interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+}
+
+interface AuthContextType {
+  user: User | null;
+  profile: UserProfile | null;
+  loading: boolean;
+  isAdmin: boolean;
+  isOfficer: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Check for API tokens and restore session
+    const token = localStorage.getItem("accessToken");
+    if (token) {
+      ApiClient.setTokens(token, localStorage.getItem("refreshToken") || "");
+      // Fetch profile from API
+      ApiClient.getProfile()
+        .then((res: any) => {
+          const userProfile: UserProfile = {
+            uid: res.id,
+            name: res.name,
+            email: res.email,
+            role: res.role.toLowerCase() as UserRole,
+            createdAt: new Date(res.createdAt).getTime(),
+          };
+          setProfile(userProfile);
+          setUser({
+            id: res.id,
+            email: res.email,
+            name: res.name,
+            role: res.role.toLowerCase() as UserRole,
+          });
+          setLoading(false);
+        })
+        .catch(() => {
+          // Token invalid, clear it
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          ApiClient.clearTokens();
+          setLoading(false);
+        });
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    try {
+      const res = await ApiClient.login(email, password);
+
+      // Store tokens
+      localStorage.setItem("accessToken", res.accessToken);
+      localStorage.setItem("refreshToken", res.refreshToken);
+
+      const userProfile: UserProfile = {
+        uid: res.user.id,
+        name: res.user.name,
+        email: res.user.email,
+        role: res.user.role.toLowerCase() as UserRole,
+        createdAt: Date.now(),
+      };
+
+      setProfile(userProfile);
+      setUser({
+        id: res.user.id,
+        email: res.user.email,
+        name: res.user.name,
+        role: res.user.role.toLowerCase() as UserRole,
+      });
+    } catch (error: any) {
+      throw new Error(error.message || "Login failed");
+    }
+  };
+
+  const register = async (email: string, password: string, name: string) => {
+    try {
+      const res = await ApiClient.register(email, password, name);
+
+      // Store tokens
+      localStorage.setItem("accessToken", res.accessToken);
+      localStorage.setItem("refreshToken", res.refreshToken);
+
+      const userProfile: UserProfile = {
+        uid: res.user.id,
+        name: res.user.name,
+        email: res.user.email,
+        role: res.user.role.toLowerCase() as UserRole,
+        createdAt: Date.now(),
+      };
+
+      setProfile(userProfile);
+      setUser({
+        id: res.user.id,
+        email: res.user.email,
+        name: res.user.name,
+        role: res.user.role.toLowerCase() as UserRole,
+      });
+    } catch (error: any) {
+      throw new Error(error.message || "Registration failed");
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await ApiClient.logout();
+    } catch {
+      // Ignore logout errors
+    } finally {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      ApiClient.clearTokens();
+      setUser(null);
+      setProfile(null);
+    }
+  };
+
+  const isAdmin = profile?.role === "admin";
+  const isOfficer = profile?.role === "officer";
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        loading,
+        isAdmin,
+        isOfficer,
+        login,
+        register,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
