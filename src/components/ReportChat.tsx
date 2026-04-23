@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Report, FeedbackResponse } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,22 +14,25 @@ interface ReportChatProps {
 }
 
 export function ReportChat({ report }: ReportChatProps) {
-  const { profile, isStaff } = useAuth();
+  const { profile } = useAuth();
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<any[]>([]);
+  const fetchFeedback = useCallback(async () => {
+    try {
+      const reportData = await ApiClient.getReport(report.id);
+      setFeedback(reportData.feedbacks || []); // Note: schema says 'feedbacks'
+    } catch (error) {
+      console.error("Failed to fetch feedback:", error);
+    }
+  }, [report.id]);
 
   useEffect(() => {
-    const fetchFeedback = async () => {
-      try {
-        const reportData = await ApiClient.getReport(report.id);
-        setFeedback(reportData.feedback || []);
-      } catch (error) {
-        console.error("Failed to fetch feedback:", error);
-      }
-    };
     fetchFeedback();
-  }, [report.id]);
+
+    const interval = setInterval(fetchFeedback, 10000); // 10s polling for chat
+    return () => clearInterval(interval);
+  }, [fetchFeedback]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();

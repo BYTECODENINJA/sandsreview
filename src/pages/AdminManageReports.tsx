@@ -9,12 +9,26 @@ import { useAdmin } from "@/lib/useAdmin";
 import { Label } from "@/components/ui/label";
 import { Search, MapPin, CheckCircle2, AlertTriangle, MessageSquare, Tag } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from "motion/react";
 
 export function AdminManageReports() {
-  const { reports } = useAdmin();
+  const { reports, addFeedback, updateReportStatus } = useAdmin();
   const [filter, setFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [replyMessage, setReplyMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const handleSendFeedback = async (reportId: string) => {
+    if (!replyMessage.trim()) return;
+    setSending(true);
+    try {
+      await addFeedback(reportId, replyMessage.trim());
+      setReplyMessage("");
+    } finally {
+      setSending(false);
+    }
+  };
 
   const filteredReports = reports.filter(r => {
     const matchesFilter = filter === "all" || r.status === filter;
@@ -71,9 +85,9 @@ export function AdminManageReports() {
                       <div className="flex justify-between items-start mb-4">
                         <Badge 
                            className={`${
-                               report.status === "RESOLVED" ? "bg-green-100 text-green-700" :
-                               report.status === "IN_PROGRESS" ? "bg-blue-100 text-blue-700" :
-                               "bg-orange-100 text-orange-700"
+                                report.status === "RESOLVED" ? "bg-green-100 text-green-700" :
+                                report.status === "IN_PROGRESS" ? "bg-blue-100 text-blue-700" :
+                                "bg-orange-100 text-orange-700"
                            } border-none rounded-lg`}
                         >
                           {report.status}
@@ -96,12 +110,22 @@ export function AdminManageReports() {
                       <div className="space-y-3">
                         <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Admin Actions</p>
                         <div className="flex items-center gap-2">
-                          <Button size="sm" variant="outline" className="w-full rounded-xl text-blue-600 border-blue-200 hover:bg-blue-50 transition-colors">
-                            Change Status
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="sm" variant="outline" className="w-full rounded-xl text-blue-600 border-blue-200 hover:bg-blue-50 transition-colors">
+                                Change Status
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="rounded-xl">
+                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'OPEN')}>Mark Pending</DropdownMenuItem>
+                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'IN_PROGRESS')}>Mark Investigating</DropdownMenuItem>
+                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'RESOLVED')}>Mark Resolved</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button size="sm" className="w-full rounded-xl flex gap-2 shadow-primary/20 shadow-lg">
+                              <Button size="sm" className="w-full rounded-xl flex gap-2 shadow-primary/20 shadow-lg" onClick={() => setReplyMessage("")}>
                                 <MessageSquare className="w-4 h-4"/> Reply
                               </Button>
                             </DialogTrigger>
@@ -115,12 +139,19 @@ export function AdminManageReports() {
                                 </div>
                                 <div className="space-y-2">
                                   <Label>Admin Response</Label>
-                                  <Textarea placeholder="Type your response to the citizen highlighting the action taken..." className="h-32 rounded-xl resize-none" />
+                                  <Textarea 
+                                    placeholder="Type your response to the citizen highlighting the action taken..." 
+                                    className="h-32 rounded-xl resize-none"
+                                    value={replyMessage}
+                                    onChange={(e) => setReplyMessage(e.target.value)}
+                                  />
                                 </div>
                               </div>
                               <div className="flex justify-end gap-2">
-                                <Button variant="outline" className="rounded-xl">Cancel</Button>
-                                <Button className="rounded-xl px-6">Send Feedback</Button>
+                                <Button variant="outline" className="rounded-xl" disabled={sending}>Cancel</Button>
+                                <Button className="rounded-xl px-6" disabled={sending || !replyMessage.trim()} onClick={() => handleSendFeedback(report.id)}>
+                                  {sending ? "Sending..." : "Send Feedback"}
+                                </Button>
                               </div>
                             </DialogContent>
                           </Dialog>
@@ -142,3 +173,4 @@ export function AdminManageReports() {
     </div>
   );
 }
+

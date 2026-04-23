@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { SandSite, Report, UserProfile, BlogPost } from '../types';
+import { useState, useEffect, useCallback } from 'react';
+import { SandSite, Report, UserProfile, BlogPost, ContactSubmission } from '../types';
 import ApiClient from './apiClient';
 import { toast } from 'sonner';
 
@@ -8,55 +8,67 @@ export function useAdmin() {
   const [reports, setReports] = useState<Report[]>([]);
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [contacts, setContacts] = useState<ContactSubmission[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    // Load all admin data
-    Promise.all([
-      ApiClient.listSites().then((data: any) =>
-        data.map((s: any) => ({
-          ...s,
-          status: s.status.toLowerCase(),
-          condition: s.condition.toLowerCase(),
-          createdAt: new Date(s.createdAt).getTime(),
-        }))
-      ),
-      ApiClient.listReports().then((data: any) =>
-        data.map((r: any) => ({
-          ...r,
-          status: r.status.toLowerCase(),
-          issueType: r.issueType.toLowerCase(),
-          createdAt: new Date(r.createdAt).getTime(),
-        }))
-      ),
-      ApiClient.listBlogs().then((data: any) =>
-        data.map((b: any) => ({
-          ...b,
-          createdAt: new Date(b.createdAt).getTime(),
-        }))
-      ),
-      ApiClient.listUsers().then((data: any) =>
-        data.map((u: any) => ({
-          uid: u.id,
-          email: u.email,
-          name: u.name,
-          role: u.role.toLowerCase(),
-          createdAt: new Date(u.createdAt).getTime(),
-        }))
-      ),
-    ])
-      .then(([sitesData, reportsData, blogsData, usersData]) => {
-        setSites(sitesData);
-        setReports(reportsData);
-        setBlogs(blogsData);
-        setUsers(usersData);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Failed to load admin data:', err);
-        setLoading(false);
-      });
+  const fetchAllData = useCallback(async (isPolling = false) => {
+    try {
+      const [sitesData, reportsData, blogsData, usersData, contactsData] = await Promise.all([
+        ApiClient.listSites(),
+        ApiClient.listReports(),
+        ApiClient.listBlogs(),
+        ApiClient.listUsers(),
+        ApiClient.listContacts(),
+      ]);
+
+      setSites(sitesData.map((s: any) => ({
+        ...s,
+        status: s.status.toLowerCase(),
+        condition: s.condition.toLowerCase(),
+        createdAt: new Date(s.createdAt).getTime(),
+      })));
+
+      setReports(reportsData.map((r: any) => ({
+        ...r,
+        status: r.status, // Keep original case (OPEN, etc)
+        createdAt: new Date(r.createdAt).getTime(),
+      })));
+
+      setBlogs(blogsData.map((b: any) => ({
+        ...b,
+        createdAt: new Date(b.createdAt).getTime(),
+      })));
+
+      setUsers(usersData.map((u: any) => ({
+        ...u,
+        uid: u.id,
+        role: u.role.toLowerCase(),
+        createdAt: new Date(u.createdAt).getTime(),
+      })));
+
+      setContacts(contactsData.map((c: any) => ({
+        ...c,
+        createdAt: new Date(c.createdAt).getTime(),
+      })));
+
+    } catch (err) {
+      console.error('Failed to load admin data:', err);
+      if (!isPolling) toast.error('Failed to sync with database');
+    } finally {
+      if (!isPolling) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchAllData();
+
+    // Real-time polling (every 30 seconds)
+    const interval = setInterval(() => {
+      fetchAllData(true);
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [fetchAllData]);
 
   // ─── Sites ────────────────────────────────────────────────────────────────
 
@@ -64,14 +76,7 @@ export function useAdmin() {
     try {
       await ApiClient.createSite(site);
       toast.success('Site added successfully');
-      // Refresh sites
-      const data = await ApiClient.listSites();
-      setSites(data.map((s: any) => ({
-        ...s,
-        status: s.status.toLowerCase(),
-        condition: s.condition.toLowerCase(),
-        createdAt: new Date(s.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to add site');
     }
@@ -86,14 +91,7 @@ export function useAdmin() {
       await ApiClient.createSite(site, imageFile || undefined);
       toast.dismiss('site-img-upload');
       toast.success('Sandsite registered successfully 🎉');
-      // Refresh sites
-      const data = await ApiClient.listSites();
-      setSites(data.map((s: any) => ({
-        ...s,
-        status: s.status.toLowerCase(),
-        condition: s.condition.toLowerCase(),
-        createdAt: new Date(s.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.dismiss('site-img-upload');
       toast.error(error.message || 'Failed to register sandsite');
@@ -104,14 +102,7 @@ export function useAdmin() {
     try {
       await ApiClient.updateSite(id, data);
       toast.success('Site updated successfully');
-      // Refresh sites
-      const updated = await ApiClient.listSites();
-      setSites(updated.map((s: any) => ({
-        ...s,
-        status: s.status.toLowerCase(),
-        condition: s.condition.toLowerCase(),
-        createdAt: new Date(s.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to update site');
     }
@@ -138,12 +129,7 @@ export function useAdmin() {
       await ApiClient.createBlog(blog, imageFile || undefined);
       toast.dismiss('blog-img-upload');
       toast.success('Article published 🎉');
-      // Refresh blogs
-      const data = await ApiClient.listBlogs();
-      setBlogs(data.map((b: any) => ({
-        ...b,
-        createdAt: new Date(b.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.dismiss('blog-img-upload');
       toast.error(error.message || 'Failed to publish article');
@@ -154,12 +140,7 @@ export function useAdmin() {
     try {
       await ApiClient.updateBlog(id, data);
       toast.success('Article updated');
-      // Refresh blogs
-      const updated = await ApiClient.listBlogs();
-      setBlogs(updated.map((b: any) => ({
-        ...b,
-        createdAt: new Date(b.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to update article');
     }
@@ -181,16 +162,42 @@ export function useAdmin() {
     try {
       await ApiClient.updateReportStatus(id, status);
       toast.success(`Report marked as ${status}`);
-      // Refresh reports
-      const data = await ApiClient.listReports();
-      setReports(data.map((r: any) => ({
-        ...r,
-        status: r.status.toLowerCase(),
-        issueType: r.issueType.toLowerCase(),
-        createdAt: new Date(r.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to update report');
+    }
+  };
+
+  const addFeedback = async (reportId: string, message: string) => {
+    try {
+      await ApiClient.addFeedback(reportId, message);
+      toast.success('Feedback sent successfully');
+      fetchAllData(true);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to send feedback');
+      throw error;
+    }
+  };
+
+  // ─── Contacts ─────────────────────────────────────────────────────────────
+
+  const updateContactStatus = async (id: string, status: string) => {
+    try {
+      await ApiClient.updateContactStatus(id, status);
+      toast.success(`Conversation marked as ${status}`);
+      fetchAllData(true);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update conversation');
+    }
+  };
+
+  const deleteContact = async (id: string) => {
+    try {
+      await ApiClient.deleteContact(id);
+      toast.success('Conversation deleted');
+      setContacts(contacts.filter(c => c.id !== id));
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete conversation');
     }
   };
 
@@ -207,25 +214,40 @@ export function useAdmin() {
     try {
       await ApiClient.createOfficer(officerData);
       toast.success('Officer created successfully');
-      // Refresh users
-      const data = await ApiClient.listUsers();
-      setUsers(data.map((u: any) => ({
-        uid: u.id,
-        email: u.email,
-        name: u.name,
-        role: u.role.toLowerCase(),
-        createdAt: new Date(u.createdAt).getTime(),
-      })));
+      fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to create officer');
       throw error;
     }
   };
 
+  const deleteOfficer = async (id: string) => {
+    try {
+      await ApiClient.deleteUser(id);
+      toast.success('Officer removed successfully');
+      setUsers(users.filter(u => u.uid !== id));
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to remove officer');
+    }
+  };
+
+  const toggleOfficerStatus = async (id: string, currentStatus: boolean) => {
+    try {
+      await ApiClient.updateUser(id, { isActive: !currentStatus });
+      toast.success(`Officer ${currentStatus ? 'deactivated' : 'activated'} successfully`);
+      setUsers(users.map(u => u.uid === id ? { ...u, isActive: !currentStatus } : u));
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update officer status');
+    }
+  };
+
   return {
-    sites, reports, blogs, users, loading,
+    sites, reports, blogs, users, contacts, loading,
     addSite, addSiteWithImage, updateSite, deleteSite,
     addBlog, updateBlog, deleteBlog,
-    updateReportStatus, addOfficer,
+    updateReportStatus, addFeedback,
+    updateContactStatus, deleteContact,
+    addOfficer, deleteOfficer, toggleOfficerStatus,
+    refresh: () => fetchAllData(true),
   };
 }

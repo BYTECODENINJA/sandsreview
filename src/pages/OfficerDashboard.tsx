@@ -1,63 +1,26 @@
-import React, { useState, useEffect } from "react";
-import { ApiClient } from "@/lib/apiClient";
+import React, { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { Report, SandSite } from "@/types";
+import { Report } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportChat } from "@/components/ReportChat";
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
   MessageSquare,
   MapPin,
-  Filter,
   Search,
   LogOut,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
+import { useOfficer } from "@/lib/useOfficer";
 
 export function OfficerDashboard() {
   const { profile, logout } = useAuth();
-  const [reports, setReports] = useState<Report[]>([]);
-  const [sites, setSites] = useState<SandSite[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { reports, sites, loading } = useOfficer(profile?.assignedSiteId);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [filter, setFilter] = useState<Report["status"] | "all">("all");
   const [searchTerm, setSearchTerm] = useState("");
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [sitesData, reportsData] = await Promise.all([
-          ApiClient.listSites(),
-          ApiClient.listReports(),
-        ]);
-        setSites(sitesData);
-
-        let filtered = reportsData;
-        if (profile?.assignedSiteId) {
-          filtered = reportsData.filter(
-            (r: Report) => r.siteId === profile.assignedSiteId,
-          );
-        }
-        setReports(
-          filtered.sort(
-            (a: Report, b: Report) =>
-              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-          ),
-        );
-      } catch (error) {
-        console.error("Failed to load data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [profile?.assignedSiteId]);
 
   const filteredReports = reports.filter((r) => {
     const matchesFilter = filter === "all" || r.status === filter;

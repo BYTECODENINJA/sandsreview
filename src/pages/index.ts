@@ -15,3 +15,4 @@ export * from './OfficerDashboard';
 export * from './Blog';
 export * from './Legal';
 export * from './Contact';
+export * from './AdminManageContacts';

@@ -53,12 +53,25 @@ const EMPTY_FORM: OfficerFormData = {
 };
 
 export function AdminManageOfficers() {
-  const { users, sites, addOfficer } = useAdmin();
+  const { users, sites, addOfficer, deleteOfficer, toggleOfficerStatus } = useAdmin();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [form, setForm] = useState<OfficerFormData>(EMPTY_FORM);
   const [autoGenPassword, setAutoGenPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Are you sure you want to permanently delete this officer? This action cannot be undone.")) {
+      await deleteOfficer(id);
+    }
+  };
+
+  const handleToggleStatus = async (id: string, currentStatus: boolean) => {
+    const action = currentStatus ? "deactivate" : "activate";
+    if (window.confirm(`Are you sure you want to ${action} this officer?`)) {
+      await toggleOfficerStatus(id, currentStatus);
+    }
+  };
 
   // Filter officers
   const officers = users.filter(
@@ -267,28 +280,75 @@ export function AdminManageOfficers() {
                         </Button>
                       </DialogTrigger>
 
-                      <DialogContent>
-                        <DialogTitle>{officer.name}</DialogTitle>
+                      <DialogContent className="sm:max-w-[500px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+                        <DialogHeader className="bg-slate-900 text-white p-8 pb-12 relative overflow-hidden">
+                          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+                          <DialogTitle className="text-3xl font-black mb-2 relative z-10 flex items-center justify-between">
+                            {officer.name}
+                            <Badge className={`${officer.isActive ? 'bg-green-500' : 'bg-red-500'} text-xs uppercase tracking-tighter`}>
+                              {officer.isActive ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </DialogTitle>
+                          <p className="text-slate-400 text-sm relative z-10 uppercase tracking-widest font-bold">Officer Profile</p>
+                        </DialogHeader>
 
-                        <div className="space-y-2">
-                          <p>Email: {officer.email}</p>
-                          <p>Phone: {officer.phone || "N/A"}</p>
-                          <p>
-                            Site:{" "}
-                            {getSiteName(officer.assignedSiteId)}
-                          </p>
-                        </div>
+                        <div className="p-8 -mt-8 bg-white rounded-t-[2.5rem] relative z-20 space-y-6">
+                          <div className="grid grid-cols-1 gap-4">
+                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                <Mail className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Email Address</p>
+                                <p className="font-semibold text-slate-700">{officer.email}</p>
+                              </div>
+                            </div>
 
-                        <div className="mt-4 space-y-2">
-                          <Button variant="outline">
-                            <Key className="w-4 h-4 mr-2" />
-                            Reset Password
-                          </Button>
+                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                <Phone className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Phone Number</p>
+                                <p className="font-semibold text-slate-700">{officer.phone || "Not Provided"}</p>
+                              </div>
+                            </div>
 
-                          <Button variant="destructive">
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Delete
-                          </Button>
+                            <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                <MapPin className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Assigned Site</p>
+                                <p className="font-semibold text-slate-700">{getSiteName(officer.assignedSiteId)}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3 pt-4 border-t border-slate-100">
+                            <Button
+                              variant="outline"
+                              className="w-full justify-start h-12 rounded-xl border-slate-200 hover:bg-slate-50 hover:text-primary transition-all font-bold"
+                              onClick={() => handleToggleStatus(officer.uid, officer.isActive)}
+                            >
+                              <ShieldAlert className={`w-4 h-4 mr-3 ${officer.isActive ? 'text-orange-500' : 'text-green-500'}`} />
+                              {officer.isActive ? "Deactivate Officer Account" : "Activate Officer Account"}
+                            </Button>
+
+                            <Button variant="outline" className="w-full justify-start h-12 rounded-xl border-slate-200 hover:bg-slate-50 transition-all font-bold">
+                              <Key className="w-4 h-4 mr-3 text-blue-500" />
+                              Reset Password
+                            </Button>
+
+                            <Button
+                              variant="destructive"
+                              className="w-full justify-start h-12 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border-none transition-all font-bold"
+                              onClick={() => handleDelete(officer.uid)}
+                            >
+                              <Trash2 className="w-4 h-4 mr-3" />
+                              Permanently Remove Officer
+                            </Button>
+                          </div>
                         </div>
                       </DialogContent>
                     </Dialog>

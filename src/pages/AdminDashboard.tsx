@@ -11,7 +11,8 @@ import {
   BarChart,
   LogOut,
   ShieldCheck,
-  Plus
+  Plus,
+  Mail
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { AdminOverview } from "./AdminOverview";
@@ -19,13 +20,17 @@ import { AdminManageSites } from "./AdminManageSites";
 import { AdminManageOfficers } from "./AdminManageOfficers";
 import { AdminManageReports } from "./AdminManageReports";
 import { AdminManageBlogs } from "./AdminManageBlogs";
+import { AdminManageContacts } from "./AdminManageContacts";
 import { AdminAnalytics } from "./AdminAnalytics";
 import { MakueniLogo } from "@/components/MakueniLogo";
 
 export function AdminDashboard() {
-  const { loading } = useAdmin();
+  const { reports, contacts, loading } = useAdmin();
   const { profile, logout } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
+
+  const newReportsCount = reports.filter(r => r.status === 'OPEN').length;
+  const newContactsCount = contacts.filter(c => c.status === 'NEW').length;
 
   if (loading) {
     return (
@@ -43,6 +48,7 @@ export function AdminDashboard() {
        case "sites": return "Sandsites Control";
        case "reports": return "Incident Reports";
        case "blogs": return "Support & Comms";
+       case "messages": return "Citizen Inquiries";
        default: return "Dashboard";
      }
   };
@@ -81,10 +87,22 @@ export function AdminDashboard() {
                 <Users className="h-4 w-4 mr-3" /> Officers
               </TabsTrigger>
               <TabsTrigger
+                value="messages"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
+              >
+                <Mail className="h-4 w-4 mr-3" /> Inquiries
+                {newContactsCount > 0 && (
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]"></span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
                 value="reports"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
               >
                 <MessageSquareWarning className="h-4 w-4 mr-3" /> Reports
+                {newReportsCount > 0 && (
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]"></span>
+                )}
               </TabsTrigger>
               <TabsTrigger
                 value="sites"
@@ -149,6 +167,9 @@ export function AdminDashboard() {
             </TabsContent>
             <TabsContent value="officers" className="mt-0 outline-none h-full">
               <AdminManageOfficers />
+            </TabsContent>
+            <TabsContent value="messages" className="mt-0 outline-none h-full">
+              <AdminManageContacts />
             </TabsContent>
             <TabsContent value="sites" className="mt-0 outline-none h-full">
               <AdminManageSites />
