@@ -1,12 +1,16 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Phone, Mail, MapPin, ChevronDown } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
 export function ContactBar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const isOnDashboard = location.pathname.startsWith('/admin') || location.pathname.startsWith('/officer');
+  if (isOnDashboard) return null;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

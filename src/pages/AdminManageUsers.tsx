@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ApiClient } from "@/lib/apiClient";
+import ApiClient from "@/lib/apiClient";
 import { UserProfile, SandSite, UserRole } from "@/types";
 import {
   Table,

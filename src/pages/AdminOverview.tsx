@@ -85,18 +85,57 @@ export function AdminOverview() {
         ))}
       </div>
 
-      <Card className="rounded-3xl border-none shadow-sm overflow-hidden bg-white/60 backdrop-blur-xl">
-        <CardHeader>
-          <CardTitle className="text-xl font-bold flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-primary" /> Sandsites Distribution Map
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="h-[500px] w-full relative">
-            <SitesMap sites={sites} token={MAPBOX_TOKEN} />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <Card className="rounded-3xl border-none shadow-sm overflow-hidden bg-white/60 backdrop-blur-xl lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-xl font-bold flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-primary" /> Sandsites Distribution Map
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="h-[400px] w-full relative">
+              <SitesMap sites={sites} token={MAPBOX_TOKEN} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl border-none shadow-sm overflow-hidden bg-white/60 backdrop-blur-xl lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-xl font-bold flex items-center gap-2">
+              <Clock className="w-5 h-5 text-primary" /> Recent Feedback Activity
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+              {reports.flatMap(r => r.feedbacks || []).sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 10).map((f: any) => (
+                <div key={f.id} className="flex gap-4 p-4 rounded-2xl bg-white/80 border border-slate-100 hover:shadow-md transition-all">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ${f.authorRole === 'public' ? 'bg-orange-100 text-orange-600' : 'bg-primary/10 text-primary'}`}>
+                    {f.authorName.charAt(0)}
+                  </div>
+                  <div className="space-y-1 flex-1">
+                    <div className="flex justify-between items-start">
+                      <h4 className="text-sm font-bold text-slate-800">{f.authorName}</h4>
+                      <span className="text-[10px] text-slate-400 font-medium">{new Date(f.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2 italic">"{f.message}"</p>
+                    <div className="pt-2 flex items-center gap-2">
+                       <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-tighter ${f.authorRole === 'public' ? 'bg-slate-100 text-slate-500' : 'bg-green-100 text-green-700'}`}>
+                         {f.authorRole}
+                       </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {reports.flatMap(r => r.feedbacks || []).length === 0 && (
+                <div className="text-center py-20 text-muted-foreground flex flex-col items-center gap-2">
+                  <AlertTriangle className="w-8 h-8 opacity-20" />
+                  <p className="text-xs font-bold uppercase tracking-widest opacity-50">No recent activity</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -170,8 +209,10 @@ function SitesMap({ sites, token }: { sites: any[]; token: string | undefined })
     >
       <NavControl position="bottom-right" />
       {sites.map((site) => {
-        const lng = (site as any).lng ?? 37.625 + (Math.random() - 0.5) * 1.5;
-        const lat = (site as any).lat ?? -1.8 + (Math.random() - 0.5) * 1.5;
+        // Use saved coordinates, or a deterministic fallback based on ID so markers don't "jitter"
+        const seed = site.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const lng = (site as any).lng ?? 37.625 + ((seed % 100) / 100 - 0.5) * 1.5;
+        const lat = (site as any).lat ?? -1.8 + ((seed % 100) / 100 - 0.5) * 1.5;
         return (
           <Marker key={site.id} longitude={lng} latitude={lat} anchor="bottom">
             <div className="group relative cursor-pointer">

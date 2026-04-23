@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
-import { ApiClient } from "@/lib/apiClient";
+import ApiClient from "@/lib/apiClient";
 import { ISSUE_TYPES } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -325,6 +325,10 @@ export function ReportSite() {
         {
           ...formData,
           userName: formData.userName || "Anonymous",
+          siteId: formData.siteId || null,           // send null, not empty string
+          siteName: formData.siteId                  // will be looked up server-side
+            ? allSites.find(s => s.id === formData.siteId)?.name || "Unknown Site"
+            : "General Area",
         },
         photoFile,
       );
@@ -540,7 +544,7 @@ export function ReportSite() {
                       <div className="space-y-1">
                         <Label className="text-[10px] font-bold text-slate-500 uppercase">Target Site</Label>
                         <Select
-                          onValueChange={(val) => setFormData({ ...formData, siteId: val, category: val ? "PROJECT" : "GENERAL" })}
+                          onValueChange={(val) => setFormData({ ...formData, siteId: val === 'GENERAL' ? '' : val, category: val && val !== 'GENERAL' ? "PROJECT" : "GENERAL" })}
                           value={formData.siteId}
                         >
                           <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">

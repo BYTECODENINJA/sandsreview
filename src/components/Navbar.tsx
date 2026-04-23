@@ -104,7 +104,7 @@ export function Navbar() {
           {/* Logo Section */}
           <Link to="/" className="flex items-center gap-3">
             <img
-              src="logos/double-logo.png"
+              src="/logos/double-logo.png"
               alt="Makueni Logo"
               className="h-20 w-30 object-contain"
             />

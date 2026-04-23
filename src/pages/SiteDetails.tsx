@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { ApiClient } from "@/lib/apiClient";
+import ApiClient from "@/lib/apiClient";
 import { SandSite, Report } from "@/types";
 import { SITE_STATUSES, SITE_CONDITIONS, REPORT_STATUSES } from "@/constants";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Mail, Phone, MapPin, Loader2 } from "lucide-react";
-import { ApiClient } from "@/lib/apiClient";
+import ApiClient from "@/lib/apiClient";
 import { toast } from "sonner";
 
 export function Contact() {

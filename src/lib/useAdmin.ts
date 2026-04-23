@@ -91,10 +91,11 @@ export function useAdmin() {
       await ApiClient.createSite(site, imageFile || undefined);
       toast.dismiss('site-img-upload');
       toast.success('Sandsite registered successfully 🎉');
-      fetchAllData(true);
+      await fetchAllData(true);
     } catch (error: any) {
       toast.dismiss('site-img-upload');
       toast.error(error.message || 'Failed to register sandsite');
+      throw error;
     }
   };
 
@@ -102,7 +103,7 @@ export function useAdmin() {
     try {
       await ApiClient.updateSite(id, data);
       toast.success('Site updated successfully');
-      fetchAllData(true);
+      await fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to update site');
     }
@@ -112,7 +113,7 @@ export function useAdmin() {
     try {
       await ApiClient.deleteSite(id);
       toast.success('Site deleted successfully');
-      setSites(sites.filter(s => s.id !== id));
+      await fetchAllData(true);
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete site');
     }

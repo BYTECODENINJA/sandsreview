@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/AuthContext";
-import { ApiClient } from "@/lib/apiClient";
+import ApiClient from "@/lib/apiClient";
 import { Send, Shield, Briefcase, User } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "motion/react";
@@ -46,7 +46,7 @@ export function ReportChat({ report }: ReportChatProps) {
 
       // Refresh feedback
       const reportData = await ApiClient.getReport(report.id);
-      setFeedback(reportData.feedback || []);
+      setFeedback(reportData.feedbacks || []);
     } catch (error) {
       console.error("Failed to send feedback:", error);
       toast.error("Failed to send response");

@@ -137,11 +137,27 @@ export function AdminManageReports() {
                                 <div className="bg-slate-50 p-4 rounded-2xl text-sm italic border-l-4 border-slate-300">
                                   " {report.message} "
                                 </div>
+                                <div className="space-y-2 max-h-48 overflow-y-auto px-1 custom-scrollbar">
+                                  {report.feedbacks && report.feedbacks.length > 0 ? (
+                                    report.feedbacks.map((f: any) => (
+                                      <div key={f.id} className={`p-3 rounded-2xl text-xs flex flex-col gap-1 ${f.authorRole === 'public' ? 'bg-slate-100 self-start' : 'bg-primary/5 border border-primary/10 self-end ml-8'}`}>
+                                        <div className="flex justify-between items-center gap-4">
+                                          <span className="font-bold text-slate-900 uppercase text-[9px] tracking-wider">{f.authorName} ({f.authorRole})</span>
+                                          <span className="text-[9px] text-slate-400">{new Date(f.createdAt).toLocaleDateString()}</span>
+                                        </div>
+                                        <p className="text-slate-700 leading-relaxed font-medium">{f.message}</p>
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <p className="text-center py-4 text-slate-400 text-[10px] uppercase font-bold tracking-widest">No previous conversation</p>
+                                  )}
+                                </div>
+
                                 <div className="space-y-2">
-                                  <Label>Admin Response</Label>
+                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">New Admin Response</Label>
                                   <Textarea 
                                     placeholder="Type your response to the citizen highlighting the action taken..." 
-                                    className="h-32 rounded-xl resize-none"
+                                    className="h-24 rounded-2xl bg-slate-50 border-none shadow-inner resize-none focus:ring-primary"
                                     value={replyMessage}
                                     onChange={(e) => setReplyMessage(e.target.value)}
                                   />

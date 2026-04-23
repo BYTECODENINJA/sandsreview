@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { MoreHorizontal, Plus, MapPin, Map as MapIcon, Image as ImageIcon, Calendar, User, Upload, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ReactMapGl, { Marker, NavigationControl } from "react-map-gl/mapbox";
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -58,6 +59,8 @@ export function AdminManageSites() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [form, setForm] = useState<SiteForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [siteToDelete, setSiteToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "";
 
@@ -465,9 +468,9 @@ export function AdminManageSites() {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-red-600 focus:text-red-700"
-                          onClick={() => deleteSite(site.id)}
+                          onClick={() => setSiteToDelete({ id: site.id, name: site.name })}
                         >
-                          Delete
+                          Delete Site
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -488,6 +491,40 @@ export function AdminManageSites() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!siteToDelete} onOpenChange={(open) => { if (!open) setSiteToDelete(null); }}>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl font-black">Delete Sandsite?</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 text-base leading-relaxed">
+              This will permanently delete <span className="font-bold text-slate-900">"{siteToDelete?.name}"</span> and all reports associated with it. This action is irreversible.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-3 mt-6">
+            <AlertDialogCancel className="rounded-2xl border-slate-200 hover:bg-slate-50" disabled={deleting}>
+              Keep Site
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold px-8 shadow-lg shadow-red-200"
+              disabled={deleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!siteToDelete) return;
+                setDeleting(true);
+                try {
+                  await deleteSite(siteToDelete.id);
+                  setSiteToDelete(null);
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+            >
+              {deleting ? "Deleting..." : "Yes, Delete Site"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
