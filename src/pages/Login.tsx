@@ -1,17 +1,20 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export function Login() {
+  const navigate = useNavigate();
   const { user, loading, isAdmin, isOfficer, login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  // Component returns <Navigate> declaratively below
 
   if (loading) {
     return (
@@ -36,9 +39,9 @@ export function Login() {
     setIsLoggingIn(true);
     try {
       await login(email, password);
+      // State update will trigger the useEffect above which handles navigation
     } catch (error: any) {
       toast.error(error.message || "Login failed. Please try again.");
-    } finally {
       setIsLoggingIn(false);
     }
   };

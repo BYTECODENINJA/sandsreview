@@ -9,9 +9,6 @@ export function ContactBar() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const isOnDashboard = location.pathname.startsWith('/admin') || location.pathname.startsWith('/officer');
-  if (isOnDashboard) return null;
-
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -24,6 +21,9 @@ export function ContactBar() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const isOnDashboard = location.pathname.startsWith('/admin') || location.pathname.startsWith('/officer');
+  if (isOnDashboard) return null;
 
   return (
     <div className="hidden md:block bg-emerald-600 text-white py-2 px-4 md:px-8 relative z-[99999]">

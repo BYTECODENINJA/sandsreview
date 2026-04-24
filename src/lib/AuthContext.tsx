@@ -32,8 +32,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = localStorage.getItem("accessToken");
     if (token) {
       ApiClient.setTokens(token, localStorage.getItem("refreshToken") || "");
-      // Fetch profile from API
-      ApiClient.getProfile()
+      // Fetch profile from API with a 3s timeout to avoid hanging UI
+      ApiClient.getProfile(3000)
         .then((res: any) => {
           const userProfile: UserProfile = {
             uid: res.id,
@@ -51,11 +51,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
           setLoading(false);
         })
-        .catch(() => {
-          // Token invalid, clear it
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
-          ApiClient.clearTokens();
+        .catch((err: any) => {
+          // Only clear tokens if we know it's an auth error (401). 
+          // ApiClient already handles token clearing if refresh fails.
+          // Don't log out the user for a 500 or Network Error.
+          if (err.message && err.message.includes('401')) {
+            localStorage.removeItem("accessToken");
+            localStorage.removeItem("refreshToken");
+            ApiClient.clearTokens();
+          }
           setLoading(false);
         });
     } else {

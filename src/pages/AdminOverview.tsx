@@ -34,25 +34,25 @@ export function AdminOverview() {
       textColor: "text-primary",
     },
     {
-      title: "Active Sites",
-      value: sites.filter((s) => s.status === "active").length,
-      icon: <MapPin className="h-6 w-6 text-blue-500" />,
-      color: "bg-blue-100",
-      textColor: "text-blue-500",
+      title: "Safe Operations",
+      value: sites.filter((s) => s.condition === "safe").length,
+      icon: <CheckCircle2 className="h-6 w-6 text-emerald-500" />,
+      color: "bg-emerald-100",
+      textColor: "text-emerald-500",
     },
     {
-      title: "Closed Sites",
-      value: sites.filter((s) => s.status === "closed").length,
-      icon: <CheckCircle2 className="h-6 w-6 text-green-500" />,
-      color: "bg-green-100",
-      textColor: "text-green-500",
+      title: "Risky Areas",
+      value: sites.filter((s) => s.condition === "risky").length,
+      icon: <AlertTriangle className="h-6 w-6 text-amber-500" />,
+      color: "bg-amber-100",
+      textColor: "text-amber-500",
     },
     {
-      title: "Pending Approval",
-      value: sites.filter((s) => s.status === "review").length,
-      icon: <Clock className="h-6 w-6 text-orange-500" />,
-      color: "bg-orange-100",
-      textColor: "text-orange-500",
+      title: "Illegal Activities",
+      value: sites.filter((s) => s.condition === "illegal").length,
+      icon: <AlertTriangle className="h-6 w-6 text-red-500" />,
+      color: "bg-red-100",
+      textColor: "text-red-500",
     },
   ];
 
@@ -177,9 +177,9 @@ function SitesMap({ sites, token }: { sites: any[]; token: string | undefined })
           {sites.map((site, i) => (
             <div key={site.id || i} className="flex items-center gap-2 bg-white/60 px-3 py-2 rounded-xl text-xs shadow-sm">
               <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                site.status === 'active' ? 'bg-blue-500'
-                : site.status === 'review' ? 'bg-orange-500'
-                : 'bg-green-500'
+                site.condition === 'safe' ? 'bg-emerald-500'
+                : site.condition === 'risky' ? 'bg-amber-500'
+                : 'bg-red-500'
               }`} />
               <span className="truncate font-medium text-slate-700">{site.name}</span>
             </div>
@@ -217,14 +217,14 @@ function SitesMap({ sites, token }: { sites: any[]; token: string | undefined })
           <Marker key={site.id} longitude={lng} latitude={lat} anchor="bottom">
             <div className="group relative cursor-pointer">
               <div className={`p-2 rounded-full shadow-lg border-2 border-white ${
-                site.status === 'active' ? 'bg-blue-500'
-                : site.status === 'review' ? 'bg-orange-500'
-                : 'bg-green-500'
+                site.condition === 'safe' ? 'bg-emerald-500'
+                : site.condition === 'risky' ? 'bg-amber-500'
+                : 'bg-red-500'
               }`}>
                 <MapPin className="h-4 w-4 text-white" />
               </div>
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max px-3 py-1 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                {site.name} ({site.status})
+                {site.name} ({site.condition.toUpperCase()})
               </div>
             </div>
           </Marker>

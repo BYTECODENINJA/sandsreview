@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "motion/react";
-import { MoreHorizontal, Plus, MapPin, Map as MapIcon, Image as ImageIcon, Calendar, User, Upload, X } from "lucide-react";
+import { MoreHorizontal, Plus, MapPin, Map as MapIcon, Image as ImageIcon, Calendar, User, Upload, X, ArrowLeft, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -16,13 +16,12 @@ import ReactMapGl, { Marker, NavigationControl } from "react-map-gl/mapbox";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useAdmin } from "@/lib/useAdmin";
 import { locationApi, County, Constituency, Ward } from "@/lib/locationApi";
-import { SiteCondition, SiteStatus } from "@/types";
+import { SiteCondition } from "@/types";
 
 /* ── form shape ────────────────────────────────────────────────────────────── */
 interface SiteForm {
   name: string;
   description: string;
-  status: SiteStatus;
   condition: SiteCondition;
   county: string;
   constituency: string;
@@ -38,7 +37,6 @@ interface SiteForm {
 const EMPTY_FORM: SiteForm = {
   name: "",
   description: "",
-  status: "active",
   condition: "safe",
   county: "",
   constituency: "",
@@ -57,6 +55,8 @@ export function AdminManageSites() {
   const { sites, loading, addSiteWithImage, updateSite, deleteSite } = useAdmin();
   const [filter, setFilter] = useState("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
   const [form, setForm] = useState<SiteForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [siteToDelete, setSiteToDelete] = useState<{ id: string; name: string } | null>(null);
@@ -122,7 +122,6 @@ export function AdminManageSites() {
           name: form.name.trim(),
           location: locationLabel || form.ward || "Kenya",
           description: form.description.trim(),
-          status: form.status,
           condition: form.condition,
           photoUrl: "",
           lat: form.lat,
@@ -137,13 +136,32 @@ export function AdminManageSites() {
     }
   };
 
+  const handleUpdate = async () => {
+    if (!editingSiteId || !form.name.trim()) return;
+    setSaving(true);
+    try {
+      await updateSite(
+        editingSiteId,
+        {
+          name: form.name.trim(),
+          location: locationLabel || form.ward || "Kenya",
+          description: form.description.trim(),
+          condition: form.condition,
+          lat: form.lat,
+          lng: form.lng,
+        } as any,
+        form.imageFile
+      );
+      setIsEditOpen(false);
+      setEditingSiteId(null);
+      setForm(EMPTY_FORM);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /* ── filter ── */
-  const filteredSites = sites.filter((s) => {
-    if (filter === "active") return s.status === "active";
-    if (filter === "closed") return s.status === "closed";
-    if (filter === "review") return s.status === "review";
-    return true;
-  });
+  const filteredSites = sites; // Removed broken filtering logic
 
   /* ── render ── */
   return (
@@ -151,35 +169,40 @@ export function AdminManageSites() {
 
       {/* ── controls row ── */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <Tabs defaultValue="all" onValueChange={setFilter} className="w-full sm:w-auto">
-          <TabsList className="bg-slate-100/50 backdrop-blur p-1 rounded-xl">
-            <TabsTrigger value="all" className="rounded-lg">All Sites</TabsTrigger>
-            <TabsTrigger value="active" className="rounded-lg text-blue-600">Active</TabsTrigger>
-            <TabsTrigger value="review" className="rounded-lg text-orange-600">Pending</TabsTrigger>
-            <TabsTrigger value="closed" className="rounded-lg text-green-600">Closed</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <h2 className="text-xl font-bold tracking-tight text-slate-800">Sandsite Inventory</h2>
 
         <Dialog open={isAddOpen} onOpenChange={(o) => { setIsAddOpen(o); if (!o) setForm(EMPTY_FORM); }}>
           <DialogTrigger asChild>
-            <Button className="rounded-xl shadow-lg hover:shadow-xl transition-all shadow-primary/20 flex gap-2">
+            <Button 
+              onClick={() => setIsAddOpen(true)}
+              className="rounded-xl shadow-lg hover:shadow-xl transition-all shadow-primary/20 flex gap-2"
+            >
               <Plus className="w-4 h-4" /> Register Sandsite
             </Button>
           </DialogTrigger>
 
           {/* ── register dialog ── */}
-          <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl p-0">
-
+          <DialogContent className="max-w-[80vw] w-[80vw] h-[80vh] max-h-[80vh] overflow-hidden flex flex-col rounded-3xl p-0">
             {/* sticky header */}
-            <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-slate-100 px-8 py-5 rounded-t-3xl">
-              <DialogHeader>
+            <div className="flex items-center gap-4 px-8 py-5 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAddOpen(false)}
+                className="rounded-full hover:bg-slate-100"
+              >
+                <ArrowLeft className="w-5 h-5 text-slate-600" />
+              </Button>
+              <DialogHeader className="flex-1 text-left">
                 <DialogTitle className="text-2xl font-black flex items-center gap-2">
                   <MapPin className="w-6 h-6 text-primary" /> Register New Sandsite
                 </DialogTitle>
               </DialogHeader>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 px-8 py-6">
+            <div className="flex-1 overflow-y-auto px-8 py-6">
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
 
               {/* ── LEFT column ── */}
               <div className="space-y-6">
@@ -232,61 +255,49 @@ export function AdminManageSites() {
                   ))}
                 </div>
 
-                {/* Status & Condition */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Form fields grid */}
+                <div className="space-y-4">
+                  {/* Physical Condition (Full Width) */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">Status</Label>
-                    <select
-                      id="site-status"
-                      className="flex h-12 w-full rounded-xl border border-input bg-background px-3 text-sm ring-offset-background"
-                      value={form.status}
-                      onChange={e => setForm(f => ({ ...f, status: e.target.value as SiteStatus }))}
-                    >
-                      <option value="active">Active</option>
-                      <option value="review">Under Review</option>
-                      <option value="closed">Closed</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">Condition</Label>
+                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">Physical Condition</Label>
                     <select
                       id="site-condition"
                       className="flex h-12 w-full rounded-xl border border-input bg-background px-3 text-sm ring-offset-background"
                       value={form.condition}
-                      onChange={e => setForm(f => ({ ...f, condition: e.target.value as SiteCondition }))}
+                      onChange={e => setForm(f => ({ ...f, condition: e.target.value as any }))}
                     >
-                      <option value="safe">Safe</option>
-                      <option value="risky">Risky</option>
-                      <option value="illegal">Illegal</option>
+                      <option value="safe">Safe (No issues)</option>
+                      <option value="risky">Risky (Needs attention)</option>
+                      <option value="illegal">Illegal (Banned operations)</option>
                     </select>
                   </div>
-                </div>
 
-                {/* Date & Officer */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
-                      <Calendar className="w-3.5 h-3.5" /> Date Opened
-                    </Label>
-                    <Input
-                      id="site-date"
-                      type="date"
-                      value={form.dateOpened}
-                      onChange={e => setForm(f => ({ ...f, dateOpened: e.target.value }))}
-                      className="rounded-xl h-12 text-sm border-slate-200"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
-                      <User className="w-3.5 h-3.5" /> Managing Officer
-                    </Label>
-                    <Input
-                      id="site-officer"
-                      placeholder="Officer name or ID"
-                      value={form.officerName}
-                      onChange={e => setForm(f => ({ ...f, officerName: e.target.value }))}
-                      className="rounded-xl h-12 text-sm border-slate-200"
-                    />
+                  {/* Date & Officer Group */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
+                        <Calendar className="w-3.5 h-3.5" /> Date Opened
+                      </Label>
+                      <Input
+                        id="site-date"
+                        type="date"
+                        value={form.dateOpened}
+                        onChange={e => setForm(f => ({ ...f, dateOpened: e.target.value }))}
+                        className="rounded-xl h-12 text-sm border-slate-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
+                        <User className="w-3.5 h-3.5" /> Managing Officer
+                      </Label>
+                      <Input
+                        id="site-officer"
+                        placeholder="Officer name or ID"
+                        value={form.officerName}
+                        onChange={e => setForm(f => ({ ...f, officerName: e.target.value }))}
+                        className="rounded-xl h-12 text-sm border-slate-200"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -295,38 +306,39 @@ export function AdminManageSites() {
                   <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-2">
                     <ImageIcon className="w-4 h-4" /> Site Cover Image
                   </Label>
-                  <div
-                    onDragOver={e => e.preventDefault()}
-                    onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`relative cursor-pointer rounded-2xl border-2 border-dashed transition-all
-                      ${form.imagePreview
-                        ? "border-primary/40"
-                        : "border-slate-200 hover:border-primary/50 hover:bg-primary/5"
-                      } overflow-hidden`}
-                  >
-                    {form.imagePreview ? (
-                      <div className="relative h-36">
-                        <img src={form.imagePreview} className="w-full h-full object-cover" alt="site cover" />
-                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                          <p className="text-white font-semibold text-sm">Click to change</p>
+                  <label htmlFor="add-image-upload" className="block">
+                    <div
+                      onDragOver={e => e.preventDefault()}
+                      onDrop={handleDrop}
+                      className={`relative cursor-pointer rounded-2xl border-2 border-dashed transition-all
+                        ${form.imagePreview
+                          ? "border-primary/40"
+                          : "border-slate-200 hover:border-primary/50 hover:bg-primary/5"
+                        } overflow-hidden`}
+                    >
+                      {form.imagePreview ? (
+                        <div className="relative h-36">
+                          <img src={form.imagePreview} className="w-full h-full object-cover" alt="site cover" />
+                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                            <p className="text-white font-semibold text-sm">Click to change</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={e => { e.preventDefault(); e.stopPropagation(); setForm(f => ({ ...f, imageFile: null, imagePreview: "" })); }}
+                            className="absolute top-2 right-2 bg-black/60 rounded-full p-1 hover:bg-black/80 z-10"
+                          >
+                            <X className="w-3.5 h-3.5 text-white" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={e => { e.stopPropagation(); setForm(f => ({ ...f, imageFile: null, imagePreview: "" })); }}
-                          className="absolute top-2 right-2 bg-black/60 rounded-full p-1 hover:bg-black/80"
-                        >
-                          <X className="w-3.5 h-3.5 text-white" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="h-28 flex flex-col items-center justify-center gap-2 text-slate-400">
-                        <Upload className="w-6 h-6" />
-                        <p className="text-sm"><span className="font-semibold text-slate-600">Drop or click</span> to upload image</p>
-                      </div>
-                    )}
-                  </div>
-                  <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+                      ) : (
+                        <div className="h-28 flex flex-col items-center justify-center gap-2 text-slate-400">
+                          <Upload className="w-6 h-6" />
+                          <p className="text-sm"><span className="font-semibold text-slate-600">Drop or click</span> to upload image</p>
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                  <input id="add-image-upload" type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
                 </div>
               </div>
 
@@ -378,8 +390,10 @@ export function AdminManageSites() {
               </div>
             </div>
 
+            </div>
+
             {/* sticky footer */}
-            <div className="sticky bottom-0 bg-white/90 backdrop-blur-xl border-t border-slate-100 px-8 py-5 flex justify-end gap-3 rounded-b-3xl">
+            <div className="bg-white/90 backdrop-blur-xl border-t border-slate-100 px-8 py-5 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setIsAddOpen(false)} className="rounded-xl h-11 px-6">Cancel</Button>
               <Button
                 onClick={handleSave}
@@ -387,6 +401,239 @@ export function AdminManageSites() {
                 className="rounded-xl font-bold px-10 h-11 shadow-lg"
               >
                 {saving ? "Saving…" : "Save Sandsite"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* ── edit dialog ── */}
+        <Dialog open={isEditOpen} onOpenChange={(o) => { setIsEditOpen(o); if (!o) { setForm(EMPTY_FORM); setEditingSiteId(null); } }}>
+          <DialogContent className="max-w-[80vw] w-[80vw] h-[80vh] max-h-[80vh] overflow-hidden flex flex-col rounded-3xl p-0">
+            {/* sticky header */}
+            <div className="flex items-center gap-4 px-8 py-5 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsEditOpen(false)}
+                className="rounded-full hover:bg-slate-100"
+              >
+                <ArrowLeft className="w-5 h-5 text-slate-600" />
+              </Button>
+              <DialogHeader className="flex-1 text-left">
+                <DialogTitle className="text-2xl font-black flex items-center gap-2">
+                  <MapPin className="w-6 h-6 text-primary" /> Edit Sandsite
+                </DialogTitle>
+              </DialogHeader>
+              <Button
+                variant="ghost"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl gap-2 font-semibold"
+                onClick={() => {
+                  const site = sites.find(s => s.id === editingSiteId);
+                  if (site) {
+                    setSiteToDelete({ id: site.id, name: site.name });
+                  }
+                }}
+              >
+                <Trash2 className="w-4 h-4" /> Delete Site
+              </Button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-8 py-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+
+                {/* ── LEFT column ── */}
+                <div className="space-y-6">
+
+                  {/* Site Name */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide">
+                      Site Name <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="edit-site-name"
+                      placeholder="e.g. Athi River Site C"
+                      value={form.name}
+                      onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                      className="rounded-xl h-13 text-lg border-slate-200"
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide">Description</Label>
+                    <Textarea
+                      id="edit-site-description"
+                      placeholder="Brief description of site operations, conditions, or notes…"
+                      value={form.description}
+                      onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                      className="rounded-xl resize-none min-h-[90px] text-sm border-slate-200"
+                    />
+                  </div>
+
+                  {/* Location selectors */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { label: "County", value: form.county, options: counties, disabled: false, onChange: (v: string) => setForm(f => ({ ...f, county: v })) },
+                      { label: "Constituency", value: form.constituency, options: constituencies, disabled: !form.county, onChange: (v: string) => setForm(f => ({ ...f, constituency: v })) },
+                      { label: "Ward", value: form.ward, options: wards, disabled: !form.constituency, onChange: (v: string) => setForm(f => ({ ...f, ward: v })) },
+                    ].map(({ label, value, options, disabled, onChange }) => (
+                      <div key={label} className="space-y-2">
+                        <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">{label}</Label>
+                        <select
+                          className="flex h-12 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background disabled:opacity-50"
+                          value={value}
+                          disabled={disabled}
+                          onChange={e => onChange(e.target.value)}
+                        >
+                          <option value="">Select…</option>
+                          {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Form fields grid */}
+                  <div className="space-y-4">
+                    {/* Physical Condition (Full Width) */}
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">Physical Condition</Label>
+                      <select
+                        id="edit-site-condition"
+                        className="flex h-12 w-full rounded-xl border border-input bg-background px-3 text-sm ring-offset-background"
+                        value={form.condition}
+                        onChange={e => setForm(f => ({ ...f, condition: e.target.value as any }))}
+                      >
+                        <option value="safe">Safe (No issues)</option>
+                        <option value="risky">Risky (Needs attention)</option>
+                        <option value="illegal">Illegal (Banned operations)</option>
+                      </select>
+                    </div>
+
+                    {/* Date & Officer Group */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
+                          <Calendar className="w-3.5 h-3.5" /> Date Opened
+                        </Label>
+                        <Input
+                          id="edit-site-date"
+                          type="date"
+                          value={form.dateOpened}
+                          onChange={e => setForm(f => ({ ...f, dateOpened: e.target.value }))}
+                          className="rounded-xl h-12 text-sm border-slate-200"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
+                          <User className="w-3.5 h-3.5" /> Managing Officer
+                        </Label>
+                        <Input
+                          id="edit-site-officer"
+                          placeholder="Officer name or ID"
+                          value={form.officerName}
+                          onChange={e => setForm(f => ({ ...f, officerName: e.target.value }))}
+                          className="rounded-xl h-12 text-sm border-slate-200"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Image Upload */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" /> Site Cover Image
+                    </Label>
+                    <label htmlFor="edit-image-upload" className="block">
+                      <div
+                        onDragOver={e => e.preventDefault()}
+                        onDrop={handleDrop}
+                        className={`relative cursor-pointer rounded-2xl border-2 border-dashed transition-all
+                          ${form.imagePreview
+                            ? "border-primary/40"
+                            : "border-slate-200 hover:border-primary/50 hover:bg-primary/5"
+                          } overflow-hidden`}
+                      >
+                        {form.imagePreview ? (
+                          <div className="relative h-36">
+                            <img src={form.imagePreview} className="w-full h-full object-cover" alt="site cover" />
+                            <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                              <p className="text-white font-semibold text-sm">Click to change</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={e => { e.preventDefault(); e.stopPropagation(); setForm(f => ({ ...f, imageFile: null, imagePreview: "" })); }}
+                              className="absolute top-2 right-2 bg-black/60 rounded-full p-1 hover:bg-black/80 z-10"
+                            >
+                              <X className="w-3.5 h-3.5 text-white" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="h-28 flex flex-col items-center justify-center gap-2 text-slate-400">
+                            <Upload className="w-6 h-6" />
+                            <p className="text-sm"><span className="font-semibold text-slate-600">Drop or click</span> to upload image</p>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                    <input id="edit-image-upload" type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+                  </div>
+                </div>
+
+                {/* ── RIGHT column – Map ── */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-sm font-semibold text-slate-600 uppercase tracking-wide">
+                    <MapIcon className="w-5 h-5 text-primary" /> Pin Site Location
+                  </Label>
+                  {MAPBOX_TOKEN ? (
+                    <div className="h-[420px] w-full rounded-2xl overflow-hidden border-2 border-slate-100 shadow-inner">
+                      <ReactMapGl
+                        mapboxAccessToken={MAPBOX_TOKEN}
+                        initialViewState={{ longitude: form.lng, latitude: form.lat, zoom: 8 }}
+                        mapStyle="mapbox://styles/mapbox/streets-v12"
+                        onClick={(e) => setForm(f => ({ ...f, lat: e.lngLat.lat, lng: e.lngLat.lng }))}
+                      >
+                        <NavigationControl />
+                        <Marker longitude={form.lng} latitude={form.lat} color="#facc15" />
+                      </ReactMapGl>
+                    </div>
+                  ) : (
+                    <div className="h-[420px] w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-400">
+                      <MapIcon className="w-10 h-10 text-slate-300" />
+                      <p className="text-sm font-semibold text-slate-500">Map unavailable</p>
+                    </div>
+                  )}
+                  
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-slate-500 uppercase tracking-wide">Latitude</Label>
+                      <Input
+                        value={form.lat.toFixed(6)}
+                        onChange={e => setForm(f => ({ ...f, lat: parseFloat(e.target.value) || f.lat }))}
+                        className="rounded-xl h-10 text-sm bg-slate-50 border-slate-200 font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-slate-500 uppercase tracking-wide">Longitude</Label>
+                      <Input
+                        value={form.lng.toFixed(6)}
+                        onChange={e => setForm(f => ({ ...f, lng: parseFloat(e.target.value) || f.lng }))}
+                        className="rounded-xl h-10 text-sm bg-slate-50 border-slate-200 font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* sticky footer */}
+            <div className="bg-white/90 backdrop-blur-xl border-t border-slate-100 px-8 py-5 flex justify-end gap-3">
+              <Button variant="ghost" onClick={() => setIsEditOpen(false)} className="rounded-xl h-11 px-6">Cancel</Button>
+              <Button
+                onClick={handleUpdate}
+                disabled={saving || !form.name.trim()}
+                className="rounded-xl font-bold px-10 h-11 shadow-lg bg-primary hover:bg-primary/90 text-white"
+              >
+                {saving ? "Updating…" : "Update Sandsite"}
               </Button>
             </div>
           </DialogContent>
@@ -402,7 +649,6 @@ export function AdminManageSites() {
               <TableHead>Location</TableHead>
               <TableHead>Managing Officer</TableHead>
               <TableHead>Created</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead>Condition</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -432,17 +678,6 @@ export function AdminManageSites() {
                   <TableCell>
                     <Badge
                       className={`${
-                        site.status === "active" ? "bg-blue-100 text-blue-700"
-                        : site.status === "review" ? "bg-orange-100 text-orange-700"
-                        : "bg-green-100 text-green-700"
-                      } rounded-lg border-none`}
-                    >
-                      {site.status.toUpperCase()}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      className={`${
                         site.condition === "safe" ? "bg-teal-100 text-teal-700"
                         : site.condition === "risky" ? "bg-amber-100 text-amber-700"
                         : "bg-red-100 text-red-700"
@@ -452,28 +687,31 @@ export function AdminManageSites() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0 rounded-lg">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="rounded-xl">
-                        <DropdownMenuItem className="cursor-pointer">Edit Info</DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="cursor-pointer text-blue-600"
-                          onClick={() => updateSite(site.id, { status: site.status === "active" ? "closed" : "active" })}
-                        >
-                          Toggle Status
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="cursor-pointer text-red-600 focus:text-red-700"
-                          onClick={() => setSiteToDelete({ id: site.id, name: site.name })}
-                        >
-                          Delete Site
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="h-9 w-9 rounded-full hover:bg-slate-100"
+                      onClick={() => {
+                        setEditingSiteId(site.id);
+                        setForm({
+                          name: site.name,
+                          description: site.description || "",
+                          condition: site.condition as any,
+                          county: "", // We might need to parse these if available, but for now just basic info
+                          constituency: "",
+                          ward: "",
+                          dateOpened: new Date(site.createdAt).toISOString().split("T")[0],
+                          officerName: (site as any).officerName || "",
+                          imageFile: null,
+                          imagePreview: site.photoUrl || "",
+                          lat: site.lat || -1.8,
+                          lng: site.lng || 37.625,
+                        });
+                        setIsEditOpen(true);
+                      }}
+                    >
+                      <MoreHorizontal className="h-5 w-5 text-slate-500" />
+                    </Button>
                   </TableCell>
                 </motion.tr>
               ))}
@@ -515,6 +753,7 @@ export function AdminManageSites() {
                 try {
                   await deleteSite(siteToDelete.id);
                   setSiteToDelete(null);
+                  setIsEditOpen(false);
                 } finally {
                   setDeleting(false);
                 }

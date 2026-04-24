@@ -1,4 +1,3 @@
-export type SiteStatus = 'active' | 'closed' | 'review';
 export type SiteCondition = 'safe' | 'risky' | 'illegal';
 export type ReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
 export type UserRole = 'admin' | 'officer';
@@ -25,7 +24,6 @@ export interface SandSite {
   id: string;
   name: string;
   location: string;
-  status: SiteStatus;
   condition: SiteCondition;
   description: string;
   photoUrl?: string;

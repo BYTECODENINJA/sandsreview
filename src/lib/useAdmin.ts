@@ -23,7 +23,6 @@ export function useAdmin() {
 
       setSites(sitesData.map((s: any) => ({
         ...s,
-        status: s.status.toLowerCase(),
         condition: s.condition.toLowerCase(),
         createdAt: new Date(s.createdAt).getTime(),
       })));
@@ -99,12 +98,17 @@ export function useAdmin() {
     }
   };
 
-  const updateSite = async (id: string, data: Partial<SandSite>) => {
+  const updateSite = async (id: string, data: Partial<SandSite>, imageFile?: File | null) => {
     try {
-      await ApiClient.updateSite(id, data);
+      if (imageFile) {
+        toast.loading('Updating site with new image…', { id: 'site-update' });
+      }
+      await ApiClient.updateSite(id, data, imageFile || undefined);
+      if (imageFile) toast.dismiss('site-update');
       toast.success('Site updated successfully');
       await fetchAllData(true);
     } catch (error: any) {
+      if (imageFile) toast.dismiss('site-update');
       toast.error(error.message || 'Failed to update site');
     }
   };

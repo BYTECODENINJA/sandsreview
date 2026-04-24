@@ -3,190 +3,255 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAdmin } from "@/lib/useAdmin";
-import { Label } from "@/components/ui/label";
-import { Search, MapPin, CheckCircle2, AlertTriangle, MessageSquare, Tag } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ReportChat } from "@/components/ReportChat";
+import { Report } from "@/types";
+import { 
+  Search, 
+  MapPin, 
+  MessageSquare, 
+  Clock, 
+  ChevronRight,
+  Filter
+} from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
 export function AdminManageReports() {
-  const { reports, addFeedback, updateReportStatus } = useAdmin();
-  const [filter, setFilter] = useState("all");
+  const { reports, updateReportStatus, loading } = useAdmin();
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [filter, setFilter] = useState<Report["status"] | "all">("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [replyMessage, setReplyMessage] = useState("");
-  const [sending, setSending] = useState(false);
 
-  const handleSendFeedback = async (reportId: string) => {
-    if (!replyMessage.trim()) return;
-    setSending(true);
-    try {
-      await addFeedback(reportId, replyMessage.trim());
-      setReplyMessage("");
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const filteredReports = reports.filter(r => {
+  const filteredReports = reports.filter((r) => {
     const matchesFilter = filter === "all" || r.status === filter;
-    const matchesSearch = r.siteName.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          r.issueType.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      r.siteName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      r.message.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (r.subject && r.subject.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
 
-  // Group by issue type for 'faster access'
-  const groupedReports = filteredReports.reduce((acc, report) => {
-    if (!acc[report.issueType]) acc[report.issueType] = [];
-    acc[report.issueType].push(report);
-    return acc;
-  }, {} as Record<string, typeof reports>);
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
+        <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Loading Central Intelligence...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row gap-4 justify-between">
-        <div className="relative max-w-sm w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search reports or locations..." 
-            className="pl-10 rounded-xl"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+    <div className="h-[calc(100vh-180px)] min-h-[600px] flex gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      
+      {/* ── Left Side: Report Browser ── */}
+      <div className="w-1/3 min-w-[350px] flex flex-col gap-4">
+        
+        {/* Browser Header */}
+        <div className="space-y-4">
+          <div className="relative group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
+            <Input
+              placeholder="Search reports by site or content..."
+              className="pl-12 h-14 rounded-2xl border-none bg-white/70 backdrop-blur-xl shadow-sm focus:bg-white transition-all"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-2 p-1 bg-slate-100/50 backdrop-blur rounded-2xl">
+            {(["all", "OPEN", "IN_PROGRESS", "RESOLVED"] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                  filter === s 
+                    ? "bg-white text-slate-900 shadow-sm" 
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {s === "OPEN" ? "Pending" : s === "IN_PROGRESS" ? "Progress" : s === "RESOLVED" ? "Resolved" : "All"}
+              </button>
+            ))}
+          </div>
         </div>
-        <Tabs defaultValue="all" onValueChange={setFilter}>
-          <TabsList className="bg-slate-100/50 backdrop-blur p-1 rounded-xl">
-            <TabsTrigger value="all" className="rounded-lg">All Citizens' Reports</TabsTrigger>
-            <TabsTrigger value="OPEN" className="rounded-lg text-orange-600">Pending</TabsTrigger>
-            <TabsTrigger value="IN_PROGRESS" className="rounded-lg text-blue-600">Investigating</TabsTrigger>
-            <TabsTrigger value="RESOLVED" className="rounded-lg text-green-600">Resolved</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
 
-      <div className="space-y-8">
-        <AnimatePresence>
-          {Object.entries(groupedReports).map(([issueType, categoryReports], index) => (
-            <motion.div 
-              key={issueType}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
+        {/* Report List */}
+        <div className="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar">
+          {filteredReports.map((report) => (
+            <motion.div
+              key={report.id}
+              layout
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
             >
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2 capitalize">
-                 <Tag className="w-5 h-5 text-primary"/> {issueType.replace('_', ' ')} Reports ({categoryReports.length})
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {categoryReports.map((report) => (
-                  <Card key={report.id} className="rounded-3xl border-none shadow-sm bg-white/60 backdrop-blur-sm hover:shadow-md transition-all group overflow-hidden">
-                    <CardContent className="p-6">
-                      <div className="flex justify-between items-start mb-4">
-                        <Badge 
-                           className={`${
-                                report.status === "RESOLVED" ? "bg-green-100 text-green-700" :
-                                report.status === "IN_PROGRESS" ? "bg-blue-100 text-blue-700" :
-                                "bg-orange-100 text-orange-700"
-                           } border-none rounded-lg`}
-                        >
-                          {report.status}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground font-medium">
-                          {new Date(report.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-bold text-lg">{report.subject || "No Subject"}</h4>
-                        <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary/20">{report.category}</Badge>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground mb-4">
-                        <MapPin className="w-3 h-3"/> {report.siteName || "General Area"} • By {report.userName} {report.phone && `(${report.phone})`}
-                      </div>
-                      <div className="bg-slate-50 p-4 rounded-2xl mb-4 text-sm text-slate-700 border border-slate-100 italic">
-                        "{report.message}"
-                      </div>
-                      
-                      <div className="space-y-3">
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Admin Actions</p>
-                        <div className="flex items-center gap-2">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button size="sm" variant="outline" className="w-full rounded-xl text-blue-600 border-blue-200 hover:bg-blue-50 transition-colors">
-                                Change Status
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="rounded-xl">
-                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'OPEN')}>Mark Pending</DropdownMenuItem>
-                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'IN_PROGRESS')}>Mark Investigating</DropdownMenuItem>
-                              <DropdownMenuItem className="cursor-pointer" onClick={() => updateReportStatus(report.id, 'RESOLVED')}>Mark Resolved</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+              <Card
+                className={`group cursor-pointer border-none transition-all duration-300 rounded-3xl overflow-hidden ${
+                  selectedReport?.id === report.id
+                    ? "bg-white shadow-xl ring-2 ring-primary/20 scale-[1.02] z-10"
+                    : "bg-white/40 hover:bg-white/80 shadow-sm"
+                }`}
+                onClick={() => setSelectedReport(report)}
+              >
+                <CardContent className="p-5">
+                  <div className="flex justify-between items-start mb-3">
+                    <Badge
+                      className={`rounded-full px-3 py-0.5 text-[9px] font-black tracking-widest border-none ${
+                        report.status === "OPEN"
+                          ? "bg-orange-100 text-orange-600"
+                          : report.status === "IN_PROGRESS"
+                            ? "bg-blue-100 text-blue-600"
+                            : "bg-green-100 text-green-600"
+                      }`}
+                    >
+                      {report.status}
+                    </Badge>
+                    <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400">
+                      <Clock className="w-3 h-3" />
+                      {new Date(report.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
 
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button size="sm" className="w-full rounded-xl flex gap-2 shadow-primary/20 shadow-lg" onClick={() => setReplyMessage("")}>
-                                <MessageSquare className="w-4 h-4"/> Reply
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="rounded-3xl max-w-lg">
-                              <DialogHeader>
-                                <DialogTitle>Feedback to Citizen</DialogTitle>
-                              </DialogHeader>
-                              <div className="py-4 space-y-4">
-                                <div className="bg-slate-50 p-4 rounded-2xl text-sm italic border-l-4 border-slate-300">
-                                  " {report.message} "
-                                </div>
-                                <div className="space-y-2 max-h-48 overflow-y-auto px-1 custom-scrollbar">
-                                  {report.feedbacks && report.feedbacks.length > 0 ? (
-                                    report.feedbacks.map((f: any) => (
-                                      <div key={f.id} className={`p-3 rounded-2xl text-xs flex flex-col gap-1 ${f.authorRole === 'public' ? 'bg-slate-100 self-start' : 'bg-primary/5 border border-primary/10 self-end ml-8'}`}>
-                                        <div className="flex justify-between items-center gap-4">
-                                          <span className="font-bold text-slate-900 uppercase text-[9px] tracking-wider">{f.authorName} ({f.authorRole})</span>
-                                          <span className="text-[9px] text-slate-400">{new Date(f.createdAt).toLocaleDateString()}</span>
-                                        </div>
-                                        <p className="text-slate-700 leading-relaxed font-medium">{f.message}</p>
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <p className="text-center py-4 text-slate-400 text-[10px] uppercase font-bold tracking-widest">No previous conversation</p>
-                                  )}
-                                </div>
+                  <h3 className="font-black text-slate-900 leading-tight mb-1 truncate">
+                    {report.subject || report.siteName}
+                  </h3>
+                  <p className="text-xs text-slate-500 line-clamp-2 mb-4 leading-relaxed">
+                    {report.message}
+                  </p>
 
-                                <div className="space-y-2">
-                                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500">New Admin Response</Label>
-                                  <Textarea 
-                                    placeholder="Type your response to the citizen highlighting the action taken..." 
-                                    className="h-24 rounded-2xl bg-slate-50 border-none shadow-inner resize-none focus:ring-primary"
-                                    value={replyMessage}
-                                    onChange={(e) => setReplyMessage(e.target.value)}
-                                  />
-                                </div>
-                              </div>
-                              <div className="flex justify-end gap-2">
-                                <Button variant="outline" className="rounded-xl" disabled={sending}>Cancel</Button>
-                                <Button className="rounded-xl px-6" disabled={sending || !replyMessage.trim()} onClick={() => handleSendFeedback(report.id)}>
-                                  {sending ? "Sending..." : "Send Feedback"}
-                                </Button>
-                              </div>
-                            </DialogContent>
-                          </Dialog>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100/50">
+                    <div className="flex items-center gap-1 text-[10px] uppercase font-black text-primary/70">
+                      <MessageSquare className="w-3 h-3" />
+                      {(report as any).feedbacks?.length || 0} Comments
+                    </div>
+                    <ChevronRight className={`w-4 h-4 text-slate-300 transition-transform ${selectedReport?.id === report.id ? "rotate-90 text-primary" : "group-hover:translate-x-1"}`} />
+                  </div>
+                </CardContent>
+              </Card>
             </motion.div>
           ))}
+
           {filteredReports.length === 0 && (
-             <div className="text-center py-20 text-muted-foreground">
-               No reports match the current filters.
-             </div>
+            <div className="py-20 text-center bg-white/30 rounded-3xl border-2 border-dashed border-slate-200">
+              <Filter className="w-10 h-10 text-slate-200 mx-auto mb-3" />
+              <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">No matches found</p>
+            </div>
           )}
-        </AnimatePresence>
+        </div>
+      </div>
+
+      {/* ── Right Side: Report Intelligence ── */}
+      <div className="flex-1">
+        {selectedReport ? (
+          <div className="h-full flex flex-col gap-4 overflow-hidden">
+            <Card className="flex-1 flex flex-col rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden">
+              
+              {/* Intelligent Header */}
+              <CardHeader className="p-8 pb-4 bg-slate-50/50 border-b border-slate-100 flex-none">
+                <div className="flex justify-between items-start">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-3 mb-2">
+                       <Badge variant="outline" className="border-primary/20 text-primary font-black px-3 py-1 bg-white text-[10px] uppercase tracking-widest">
+                         {selectedReport.category || selectedReport.issueType.replace("_", " ")}
+                       </Badge>
+                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Issue Log #{selectedReport.id.slice(0, 8)}</span>
+                    </div>
+                    <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">
+                      {selectedReport.subject || "Community Incident Report"}
+                    </CardTitle>
+                    <div className="flex items-center gap-4 text-sm font-bold text-slate-500">
+                      <div className="flex items-center gap-1.5 hover:text-primary transition-colors cursor-pointer">
+                        <MapPin className="h-4 w-4" />
+                        <span>{selectedReport.siteName}</span>
+                      </div>
+                      <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+                      <span className="text-slate-400">Reporter: <span className="text-slate-600 font-black">{selectedReport.userName}</span></span>
+                    </div>
+                  </div>
+
+                  {/* Admin Fast Actions */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-1 p-1 bg-slate-100 rounded-2xl">
+                      <p className="text-[8px] font-black uppercase text-slate-400 px-3 pt-1 text-center">Status Control</p>
+                      <div className="flex gap-1">
+                        <Button 
+                          size="sm" 
+                          variant={selectedReport.status === 'OPEN' ? 'default' : 'ghost'}
+                          onClick={() => updateReportStatus(selectedReport.id, 'OPEN')}
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'OPEN' ? 'bg-orange-500 hover:bg-orange-600' : 'text-slate-500 hover:bg-white'}`}
+                        >
+                          Pending
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant={selectedReport.status === 'IN_PROGRESS' ? 'default' : 'ghost'}
+                          onClick={() => updateReportStatus(selectedReport.id, 'IN_PROGRESS')}
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'IN_PROGRESS' ? 'bg-blue-600 hover:bg-blue-700' : 'text-slate-500 hover:bg-white'}`}
+                        >
+                          Investigate
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant={selectedReport.status === 'RESOLVED' ? 'default' : 'ghost'}
+                          onClick={() => updateReportStatus(selectedReport.id, 'RESOLVED')}
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'RESOLVED' ? 'bg-green-600 hover:bg-green-700' : 'text-slate-500 hover:bg-white'}`}
+                        >
+                          Resolve
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+
+              {/* Intelligence Stream */}
+              <CardContent className="flex-1 overflow-y-auto p-0 custom-scrollbar relative">
+                <div className="p-8 space-y-8">
+                  {/* Original Content */}
+                  <div className="flex gap-8">
+                    {selectedReport.photoUrl && (
+                      <div className="w-1/3 flex-none group relative">
+                        <img
+                          src={selectedReport.photoUrl}
+                          alt="Report Evidence"
+                          className="w-full h-48 object-cover rounded-[2rem] shadow-lg group-hover:scale-[1.02] transition-transform duration-500"
+                          referrerPolicy="no-referrer"
+                        />
+                        <div className="absolute inset-0 rounded-[2rem] ring-1 ring-black/5"></div>
+                      </div>
+                    )}
+                    <div className="flex-1 bg-slate-50/80 p-8 rounded-[2.5rem] border border-slate-100 shadow-inner">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4">Original Message</p>
+                      <p className="text-xl leading-relaxed text-slate-800 font-medium italic">
+                        "{selectedReport.message}"
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Citizen Communication Channel */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-0.5 flex-1 bg-slate-100"></div>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Communication Channel</span>
+                      <div className="h-0.5 flex-1 bg-slate-100"></div>
+                    </div>
+                    <ReportChat report={selectedReport} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center bg-white/40 backdrop-blur-sm rounded-[3rem] border-2 border-dashed border-slate-200 text-center p-12">
+            <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-xl mb-6 animate-bounce duration-[3000ms]">
+              <MessageSquare className="h-10 w-10 text-primary" />
+            </div>
+            <h3 className="text-3xl font-black tracking-tighter text-slate-800 uppercase mb-3">Intelligence Hub</h3>
+            <p className="text-slate-500 max-w-sm text-sm leading-relaxed mx-auto font-medium">
+              Select a community report from the explorer to review evidence, update field status, and maintain oversight.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
 }
-

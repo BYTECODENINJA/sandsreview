@@ -14,9 +14,9 @@ import { MakueniLogo } from "@/components/MakueniLogo";
 import { useAuth } from "@/lib/AuthContext";
 
 export function Footer() {
-  const { isStaff } = useAuth();
+  const { isAdmin, isOfficer } = useAuth();
 
-  if (isStaff) return null;
+  if (isAdmin || isOfficer) return null;
   return (
     <footer className="bg-slate-900 text-slate-300 pt-16 pb-8">
       <div className="container mx-auto px-4 md:px-8">

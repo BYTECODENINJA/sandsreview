@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-// import { MakueniLogo } from "@/components/MakueniLogo";
 import {
   LayoutDashboard,
   ShieldCheck,
   LogOut,
   Briefcase,
-  FileText,
-  AlertTriangle,
   X,
+  Menu,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -21,8 +19,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "motion/react";
+
+const NAV_LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/dashboard", label: "Sites" },
+  { to: "/blog", label: "Blog" },
+  { to: "/report", label: "Feedback" },
+  { to: "/contact", label: "Contact Us" },
+];
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -30,115 +35,73 @@ export function Navbar() {
   const { profile, logout, isAdmin, isOfficer } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
+  // Close drawer on route change
   useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "unset";
+    setIsOpen(false);
+  }, [location.pathname]);
+
+  // Lock body scroll when drawer is open
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? "hidden" : "";
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = "";
     };
   }, [isOpen]);
 
-  const navLinks = [
-    { to: "/", label: "HOME" },
-    { to: "/dashboard", label: "SITES" },
-    { to: "/blog", label: "BLOG" },
-    { to: "/report", label: "FEEDBACK" },
-    { to: "/contact", label: "Contact us" },
-  ];
-
-  const containerVariants = {
-    hidden: { x: "100%", opacity: 0.5 },
-    show: {
-      x: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.6,
-        ease: [0.16, 1, 0.3, 1] as const, // Custom "out-expo" like curve for smoothness
-        staggerChildren: 0.08,
-        delayChildren: 0.1,
-      },
-    },
-    exit: {
-      x: "100%",
-      opacity: 0.5,
-      transition: {
-        duration: 0.5,
-        ease: [0.7, 0, 0.84, 0] as const, // Fast out
-        staggerChildren: 0.04,
-        staggerDirection: -1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, x: 40, scale: 0.95 },
-    show: {
-      opacity: 1,
-      x: 0,
-      scale: 1,
-      transition: {
-        duration: 0.6,
-        ease: [0.16, 1, 0.3, 1] as const,
-      },
-    },
-    exit: {
-      opacity: 0,
-      x: 20,
-      scale: 0.98,
-      transition: {
-        duration: 0.3,
-      },
-    },
-  };
-
-  // Hide the navbar only when viewing the dedicated dashboards, not on public pages
   const isOnDashboard =
     location.pathname === "/admin" || location.pathname === "/officer";
-  if (isOnDashboard) {
-    return null;
-  }
+  if (isOnDashboard) return null;
+
+  const isActive = (path: string) => location.pathname === path;
+
+  const roleLinks = [
+    isAdmin && { to: "/admin", label: "Admin Panel", icon: ShieldCheck },
+    isOfficer && { to: "/officer", label: "Officer Panel", icon: Briefcase },
+  ].filter(Boolean) as { to: string; label: string; icon: React.ElementType }[];
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full bg-gray-200 border-b border-slate-100 shadow-sm">
-        <div className="container mx-auto flex h-24 items-center justify-between px-4 md:px-8">
-          {/* Logo Section */}
-          <Link to="/" className="flex items-center gap-3">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 w-full bg-gray-200 border-b border-slate-200 shadow-sm">
+        <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-8">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-3 flex-shrink-0">
             <img
               src="/logos/double-logo.png"
               alt="Makueni Logo"
-              className="h-20 w-30 object-contain"
+              className="h-16 w-auto object-contain"
             />
-            <span className="font-black text-2xl tracking-tighter text-slate-900">
+            <span className="font-black text-xl tracking-tighter text-slate-900 hidden sm:block">
               SAND SITES
             </span>
           </Link>
 
-          {/* Desktop links */}
-          <nav className="hidden lg:flex items-center gap-8 mt-10">
-            {navLinks.map((link) => (
+          {/* Desktop Nav */}
+          <nav className="hidden lg:flex items-center gap-6">
+            {NAV_LINKS.map(({ to, label }) => (
               <Link
-                key={link.to}
-                to={link.to}
-                className={`text-sm font-bold uppercase tracking-wider transition-colors flex items-center gap-1 pb-2 border-b-2 ${
-                  location.pathname === link.to
+                key={to}
+                to={to}
+                className={`text-sm font-semibold tracking-wide transition-all duration-200 pb-0.5 border-b-2 ${
+                  isActive(to)
                     ? "text-secondary border-secondary"
-                    : "text-slate-600 hover:text-secondary border-transparent hover:border-secondary"
+                    : "text-slate-600 border-transparent hover:text-secondary hover:border-secondary"
                 }`}
               >
-                {link.label}
+                {label}
               </Link>
             ))}
           </nav>
 
-          {/* Right side */}
-          <div className="flex items-center gap-3">
+          {/* Desktop Right Actions */}
+          <div className="hidden lg:flex items-center gap-3">
             {profile ? (
               <>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="hidden lg:flex h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-primary"
+                      className="h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-primary"
                     >
                       <Avatar className="h-10 w-10">
                         <AvatarImage alt={profile.name} />
@@ -152,7 +115,7 @@ export function Navbar() {
                     className="w-52 rounded-xl p-1.5"
                     align="end"
                   >
-                    <DropdownMenuLabel className="font-normal px-2 py-1.5">
+                    <DropdownMenuLabel className="px-2 py-1.5">
                       <p className="text-sm font-bold">{profile.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {profile.email}
@@ -165,210 +128,213 @@ export function Navbar() {
                     >
                       <LayoutDashboard className="mr-2 h-4 w-4" /> Sites
                     </DropdownMenuItem>
-                    {isAdmin && (
+                    {roleLinks.map(({ to, label, icon: Icon }) => (
                       <DropdownMenuItem
-                        onClick={() => navigate("/admin")}
+                        key={to}
+                        onClick={() => navigate(to)}
                         className="rounded-lg cursor-pointer"
                       >
-                        <ShieldCheck className="mr-2 h-4 w-4" /> Admin Panel
+                        <Icon className="mr-2 h-4 w-4" /> {label}
                       </DropdownMenuItem>
-                    )}
-                    {isOfficer && (
-                      <DropdownMenuItem
-                        onClick={() => navigate("/officer")}
-                        className="rounded-lg cursor-pointer"
-                      >
-                        <Briefcase className="mr-2 h-4 w-4" /> Officer Panel
-                      </DropdownMenuItem>
-                    )}
+                    ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={async () => {
+                        await logout();
+                        navigate("/", { replace: true });
+                      }}
+                      className="rounded-lg cursor-pointer text-red-600 focus:text-red-600"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" /> Sign Out
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button
-                  onClick={logout}
-                  variant="outline"
-                  size="sm"
-                  className="hidden lg:inline-flex font-bold uppercase tracking-widest text-xs border-red-200 text-red-600 hover:bg-red-50"
-                >
-                  <LogOut className="mr-2 h-4 w-4" /> Sign Out
-                </Button>
               </>
             ) : (
               <Button
                 onClick={() => navigate("/login")}
                 variant="secondary"
                 size="sm"
-                className="hidden lg:inline-flex h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6"
+                className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6"
               >
                 Staff Login
               </Button>
             )}
-
-            {/* Hamburger */}
-            <button
-              className="flex lg:hidden w-10 h-10 flex-col justify-center items-center gap-[5px]"
-              onClick={() => setIsOpen((v) => !v)}
-              aria-label="Toggle Menu"
-            >
-              <motion.span
-                animate={isOpen ? { rotate: 45, y: 7 } : { rotate: 0, y: 0 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="w-5 h-0.5 bg-slate-600 block origin-center"
-              />
-              <motion.span
-                animate={
-                  isOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }
-                }
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="w-5 h-0.5 bg-slate-600 block"
-              />
-              <motion.span
-                animate={isOpen ? { rotate: -45, y: -7 } : { rotate: 0, y: 0 }}
-                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="w-5 h-0.5 bg-slate-600 block origin-center"
-              />
-            </button>
           </div>
+
+          {/* Hamburger (mobile only) */}
+          <button
+            className="flex lg:hidden w-10 h-10 items-center justify-center rounded-lg hover:bg-slate-100 transition-colors"
+            onClick={() => setIsOpen((v) => !v)}
+            aria-label="Toggle Menu"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isOpen ? (
+                <motion.span
+                  key="close"
+                  initial={{ rotate: -90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: 90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <X className="h-5 w-5 text-slate-600" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="menu"
+                  initial={{ rotate: 90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: -90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Menu className="h-5 w-5 text-slate-600" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
         </div>
       </header>
 
-      {/* Overlay */}
+      {/* ── Mobile Backdrop ──────────────────────────────────────── */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            key="backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: "easeInOut" }}
-            className="fixed inset-0 z-[998] bg-black/40 lg:hidden"
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-40 bg-black/40 lg:hidden"
             onClick={() => setIsOpen(false)}
           />
         )}
       </AnimatePresence>
 
-      {/* Right Drawer */}
+      {/* ── Mobile Drawer ────────────────────────────────────────── */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            exit="exit"
-            className="fixed top-0 right-0 h-screen w-[85%] max-w-[350px] z-[999] bg-white shadow-2xl flex flex-col"
+            key="drawer"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{
+              type: "spring",
+              stiffness: 320,
+              damping: 32,
+              mass: 0.8,
+            }}
+            className="fixed top-0 right-0 h-screen w-[80%] max-w-[320px] z-50 bg-white shadow-2xl flex flex-col lg:hidden"
           >
-            {/* Drawer header */}
-            <motion.div
-              variants={itemVariants}
-              className="flex items-center justify-end px-6 py-6"
-            >
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-100">
+              <span className="font-black text-lg tracking-tighter text-slate-900">
+                SAND SITES
+              </span>
               <button
                 onClick={() => setIsOpen(false)}
-                className="w-10 h-10 flex items-center justify-center hover:bg-slate-50 rounded-full transition-colors"
+                className="w-9 h-9 flex items-center justify-center hover:bg-slate-50 rounded-full transition-colors"
               >
-                <X className="h-8 w-8 text-slate-400 stroke-[1.5]" />
+                <X className="h-5 w-5 text-slate-400" />
               </button>
-            </motion.div>
+            </div>
 
-            {/* Nav links */}
-            <nav className="flex-1 overflow-y-auto px-10 py-4">
-              <div className="flex flex-col gap-8">
-                {navLinks.map((link) => (
-                  <motion.div key={link.to} variants={itemVariants}>
-                    <Link
-                      to={link.to}
-                      onClick={() => setIsOpen(false)}
-                      className={`flex items-center justify-between transition-colors group text-sm font-bold uppercase tracking-[0.15em] pb-2 border-b-2 ${
-                        location.pathname === link.to
-                          ? "text-secondary border-secondary"
-                          : "text-slate-700 hover:text-secondary border-transparent hover:border-secondary"
-                      }`}
-                    >
-                      <span>{link.label}</span>
-                    </Link>
-                  </motion.div>
-                ))}
+            {/* Nav Links */}
+            <nav className="flex-1 overflow-y-auto px-6 py-6 space-y-1">
+              {NAV_LINKS.map(({ to, label }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => setIsOpen(false)}
+                  className={`flex items-center h-11 px-3 rounded-lg text-sm font-semibold tracking-wide transition-colors ${
+                    isActive(to)
+                      ? "bg-secondary/10 text-secondary"
+                      : "text-slate-700 hover:bg-slate-50 hover:text-secondary"
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
 
-                {/* Role Specific Links in Mobile */}
-                {isAdmin && (
-                  <motion.div variants={itemVariants}>
+              {/* Role Links */}
+              {roleLinks.length > 0 && (
+                <>
+                  <div className="pt-4 pb-1 px-3">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      Staff
+                    </p>
+                  </div>
+                  {roleLinks.map(({ to, label, icon: Icon }) => (
                     <Link
-                      to="/admin"
+                      key={to}
+                      to={to}
                       onClick={() => setIsOpen(false)}
-                      className={`text-sm font-bold uppercase tracking-[0.15em] transition-colors ${
-                        location.pathname === "/admin"
-                          ? "text-secondary"
-                          : "text-slate-700 hover:text-secondary"
+                      className={`flex items-center gap-2 h-11 px-3 rounded-lg text-sm font-semibold transition-colors ${
+                        isActive(to)
+                          ? "bg-secondary/10 text-secondary"
+                          : "text-slate-700 hover:bg-slate-50 hover:text-secondary"
                       }`}
                     >
-                      ADMIN PANEL
+                      <Icon className="h-4 w-4" />
+                      {label}
                     </Link>
-                  </motion.div>
-                )}
-                {isOfficer && (
-                  <motion.div variants={itemVariants}>
-                    <Link
-                      to="/officer"
-                      onClick={() => setIsOpen(false)}
-                      className={`text-sm font-bold uppercase tracking-[0.15em] transition-colors ${
-                        location.pathname === "/officer"
-                          ? "text-secondary"
-                          : "text-slate-700 hover:text-secondary"
-                      }`}
+                  ))}
+                </>
+              )}
+
+              {/* Login / User — sits right below the last link */}
+              <div className="pt-4 space-y-3">
+                {profile ? (
+                  <>
+                    <div className="flex items-center gap-3 px-3">
+                      <Avatar className="h-9 w-9 border border-slate-200 flex-shrink-0">
+                        <AvatarImage alt={profile.name} />
+                        <AvatarFallback className="bg-slate-100 text-slate-500 text-sm font-bold">
+                          {profile.name[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-800 truncate">
+                          {profile.name}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate">
+                          {profile.email}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      onClick={async () => {
+                        await logout();
+                        setIsOpen(false);
+                        navigate("/", { replace: true });
+                      }}
+                      variant="outline"
+                      className="w-full h-11 rounded-xl font-bold text-xs uppercase tracking-widest border-red-100 text-red-500 hover:bg-red-50 hover:border-red-200"
                     >
-                      OFFICER PANEL
-                    </Link>
-                  </motion.div>
+                      <LogOut className="mr-2 h-4 w-4" /> Sign Out
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      navigate("/login");
+                      setIsOpen(false);
+                    }}
+                    variant="secondary"
+                    className="w-full h-12 font-bold text-sm uppercase tracking-widest rounded-xl"
+                  >
+                    Staff Login
+                  </Button>
                 )}
               </div>
             </nav>
 
             {/* Footer */}
-            <motion.div
-              variants={itemVariants}
-              className="px-10 py-10 border-t border-slate-50 space-y-6"
-            >
-              {profile ? (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10 border border-slate-200">
-                      <AvatarImage alt={profile.name} />
-                      <AvatarFallback className="bg-slate-50 text-slate-400">
-                        {profile.name[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">
-                        {profile.name}
-                      </p>
-                      <p className="text-xs text-slate-400">{profile.email}</p>
-                    </div>
-                  </div>
-                  <Button
-                    onClick={() => {
-                      logout();
-                      setIsOpen(false);
-                    }}
-                    variant="outline"
-                    className="w-full h-12 rounded-xl font-bold text-xs uppercase tracking-widest border-slate-200 text-slate-600"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" /> Sign Out
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  onClick={() => {
-                    navigate("/login");
-                    setIsOpen(false);
-                  }}
-                  variant="secondary"
-                  className="w-full h-12 font-bold text-xs uppercase tracking-widest rounded-xl"
-                >
-                  Staff Login
-                </Button>
-              )}
+            <div className="px-6 py-4 border-t border-slate-100">
               <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.2em] text-center">
-                © 2026 SAND SITE
+                © 2026 Sand Sites
               </p>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

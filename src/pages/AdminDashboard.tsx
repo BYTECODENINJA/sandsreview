@@ -12,7 +12,7 @@ import {
   LogOut,
   ShieldCheck,
   Plus,
-  Mail
+  Mail,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { AdminOverview } from "./AdminOverview";
@@ -29,8 +29,8 @@ export function AdminDashboard() {
   const { profile, logout } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
-  const newReportsCount = reports.filter(r => r.status === 'OPEN').length;
-  const newContactsCount = contacts.filter(c => c.status === 'NEW').length;
+  const newReportsCount = reports.filter((r) => r.status === "OPEN").length;
+  const newContactsCount = contacts.filter((c) => c.status === "NEW").length;
 
   if (loading) {
     return (
@@ -41,32 +41,47 @@ export function AdminDashboard() {
   }
 
   const getTabTitle = () => {
-     switch(activeTab) {
-       case "overview": return "Dashboard";
-       case "analytics": return "Analytics";
-       case "officers": return "Team Structure";
-       case "sites": return "Sandsites Control";
-       case "reports": return "Incident Reports";
-       case "blogs": return "Support & Comms";
-       case "messages": return "Citizen Inquiries";
-       default: return "Dashboard";
-     }
+    switch (activeTab) {
+      case "overview":
+        return "Dashboard";
+      case "analytics":
+        return "Analytics";
+      case "officers":
+        return "Team Structure";
+      case "sites":
+        return "Sandsites Control";
+      case "reports":
+        return "Incident Reports";
+      case "blogs":
+        return "Support & Comms";
+      case "messages":
+        return "Citizen Inquiries";
+      default:
+        return "Dashboard";
+    }
   };
 
   return (
     <div className="h-screen w-full bg-slate-900 flex overflow-hidden font-sans">
-      <Tabs defaultValue="overview" onValueChange={setActiveTab} className="flex h-full w-full">
-        
+      <Tabs
+        defaultValue="overview"
+        onValueChange={setActiveTab}
+        className="flex h-full w-full"
+      >
         {/* Left Sidebar */}
         <div className="w-[260px] shrink-0 flex flex-col justify-between py-8 px-4 text-white">
           <div>
             <div className="flex items-center gap-3 px-4 mb-10">
-               <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
-               <span className="font-bold text-xl tracking-tight text-white leading-none">Sandsite<span className="text-green-400">.</span></span>
+              <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
+              <span className="font-bold text-xl tracking-tight text-white leading-none">
+                Sandsite<span className="text-green-400">.</span>
+              </span>
             </div>
 
-            <div className="px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">Navigation</div>
-            
+            <div className="px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              Navigation
+            </div>
+
             <TabsList className="flex flex-col h-auto bg-transparent space-y-2 p-0 px-2 w-full">
               <TabsTrigger
                 value="overview"
@@ -121,42 +136,37 @@ export function AdminDashboard() {
 
           {/* Bottom Profile Area */}
           <div className="px-2">
-            <div className="px-2 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">User Account</div>
-            <div className="flex items-center gap-3 px-2 hover:bg-white/5 p-2 rounded-2xl transition-colors cursor-pointer mb-2">
-               <div className="w-10 h-10 rounded-full bg-green-500/20 text-green-400 border border-green-400/30 flex items-center justify-center shrink-0">
-                  <span className="font-black text-sm">{profile?.name?.charAt(0) || 'D'}</span>
-               </div>
-               <div className="flex-1 min-w-0">
-                 <div className="text-sm font-semibold truncate text-white">{profile?.name || 'Administrator'}</div>
-                 <div className="text-[10px] text-slate-400 truncate uppercase mt-0.5 tracking-wider">#{profile?.uid?.substring(0,8) || 'dela-1974'}</div>
-               </div>
+            <div className="px-2 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              User Account
             </div>
-            
-            <Button 
-               variant="ghost" 
-               onClick={logout} 
-               className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-2xl h-12"
+            <div className="flex items-center gap-3 px-2 hover:bg-white/5 p-2 rounded-2xl transition-colors cursor-pointer mb-2">
+              <div className="w-10 h-10 rounded-full bg-green-500/20 text-green-400 border border-green-400/30 flex items-center justify-center shrink-0">
+                <span className="font-black text-sm">
+                  {profile?.name?.charAt(0) || "D"}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold truncate text-white">
+                  {profile?.name || "Administrator"}
+                </div>
+                <div className="text-[10px] text-slate-400 truncate uppercase mt-0.5 tracking-wider">
+                  #{profile?.uid?.substring(0, 8) || "dela-1974"}
+                </div>
+              </div>
+            </div>
+
+            <Button
+              variant="ghost"
+              onClick={logout}
+              className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-2xl h-12"
             >
-               <LogOut className="h-4 w-4 mr-3" /> Sign Out
+              <LogOut className="h-4 w-4 mr-3" /> Sign Out
             </Button>
           </div>
         </div>
 
         {/* Main Nested Dashboard Area */}
         <div className="flex-1 bg-slate-50/95 my-3 mr-3 rounded-[32px] overflow-hidden flex flex-col relative shadow-2xl border border-slate-700/50">
-          
-          {/* Dashboard specific Header block mimicking the image */}
-          <div className="px-10 py-8 flex justify-between items-center shrink-0 z-10 w-full mb-2">
-             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{getTabTitle()}</h1>
-             {activeTab === 'overview' ? (
-               <Button className="rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-semibold px-5 h-10 border-none shadow-md text-xs">
-                 Add Custom Widget
-               </Button>
-             ) : (
-                 <div className="h-10"></div> /* Placeholder for balance */
-             )}
-          </div>
-
           {/* Scrollable Main Content */}
           <div className="flex-1 overflow-y-auto px-10 pb-10 custom-scrollbar">
             <TabsContent value="overview" className="mt-0 outline-none h-full">

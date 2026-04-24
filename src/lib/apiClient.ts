@@ -5,6 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000
 export class ApiClient {
   private static accessToken: string | null = null;
   private static refreshToken: string | null = null;
+  private static refreshPromise: Promise<boolean> | null = null;
 
   static setTokens(access: string, refresh: string) {
     this.accessToken = access;
@@ -18,30 +19,36 @@ export class ApiClient {
   static clearTokens() {
     this.accessToken = null;
     this.refreshToken = null;
+    this.refreshPromise = null;
   }
 
   private static async request<T>(
     method: string,
     path: string,
     body?: any,
-    isFormData = false
+    isFormData = false,
+    timeout = 10000
   ): Promise<T> {
     const url = `${API_BASE_URL}${path}`;
-    const headers: HeadersInit = {
+    const getHeaders = () => ({
       ...(this.accessToken && { Authorization: `Bearer ${this.accessToken}` }),
       ...(body && !isFormData && { 'Content-Type': 'application/json' }),
-    };
+    } as HeadersInit);
 
     const options: RequestInit = {
       method,
-      headers,
+      headers: getHeaders(),
       ...(body && {
         body: isFormData ? body : JSON.stringify(body),
       }),
     };
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+
     try {
-      const res = await fetch(url, options);
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timeoutId);
 
       // Try to parse response
       let data: any;
@@ -52,10 +59,24 @@ export class ApiClient {
 
       // Handle 401 - attempt token refresh
       if (res.status === 401 && this.refreshToken) {
-        const refreshed = await this.refreshAccessToken();
-        if (refreshed) {
-          // Retry original request with new token
-          return this.request<T>(method, path, body, isFormData);
+        // If already refreshing, wait for it
+        if (this.refreshPromise) {
+          const success = await this.refreshPromise;
+          if (success) {
+            // Retry with the new token
+            const retryHeaders = getHeaders();
+            return this.request<T>(method, path, body, isFormData);
+          }
+        } else {
+          // Start the refresh process
+          this.refreshPromise = this.refreshAccessToken();
+          const refreshed = await this.refreshPromise;
+          this.refreshPromise = null;
+
+          if (refreshed) {
+            // Retry original request with new token
+            return this.request<T>(method, path, body, isFormData);
+          }
         }
       }
 
@@ -71,31 +92,31 @@ export class ApiClient {
     }
   }
 
-  static async get<T>(path: string): Promise<T> {
-    return this.request<T>('GET', path);
+  static async get<T>(path: string, timeout?: number): Promise<T> {
+    return this.request<T>('GET', path, undefined, false, timeout);
   }
 
-  static async post<T>(path: string, body?: any, isFormData = false): Promise<T> {
-    return this.request<T>('POST', path, body, isFormData);
+  static async post<T>(path: string, body?: any, isFormData = false, timeout?: number): Promise<T> {
+    return this.request<T>('POST', path, body, isFormData, timeout);
   }
 
-  static async patch<T>(path: string, body?: any, isFormData = false): Promise<T> {
-    return this.request<T>('PATCH', path, body, isFormData);
+  static async patch<T>(path: string, body?: any, isFormData = false, timeout?: number): Promise<T> {
+    return this.request<T>('PATCH', path, body, isFormData, timeout);
   }
 
-  static async delete<T>(path: string): Promise<T> {
-    return this.request<T>('DELETE', path);
+  static async delete<T>(path: string, timeout?: number): Promise<T> {
+    return this.request<T>('DELETE', path, undefined, false, timeout);
   }
 
   // Auth endpoints
   static async register(email: string, password: string, name: string) {
-    const res = await this.post('/auth/register', { email, password, name });
+    const res = await this.post<any>('/auth/register', { email, password, name });
     this.setTokens(res.accessToken, res.refreshToken);
     return res;
   }
 
   static async login(email: string, password: string) {
-    const res = await this.post('/auth/login', { email, password });
+    const res = await this.post<any>('/auth/login', { email, password });
     this.setTokens(res.accessToken, res.refreshToken);
     return res;
   }
@@ -105,18 +126,25 @@ export class ApiClient {
     this.clearTokens();
   }
 
-  static async getProfile() {
-    return this.get('/auth/me');
+  static async getProfile(timeout?: number) {
+    return this.get('/auth/me', timeout);
   }
 
   private static async refreshAccessToken() {
     try {
       if (!this.refreshToken) return false;
-      const res = await this.post('/auth/refresh', { refreshToken: this.refreshToken });
+      const res = await this.post<any>('/auth/refresh', { refreshToken: this.refreshToken });
+      
+      // Update local storage so session persists after reload
+      localStorage.setItem('accessToken', res.accessToken);
+      localStorage.setItem('refreshToken', res.refreshToken);
+      
       this.setTokens(res.accessToken, res.refreshToken);
       return true;
     } catch {
       this.clearTokens();
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
       return false;
     }
   }
