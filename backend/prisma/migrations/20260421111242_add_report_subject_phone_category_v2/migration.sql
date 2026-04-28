@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `Report` ADD COLUMN `category` VARCHAR(50) NULL DEFAULT 'GENERAL',
+    ADD COLUMN `phone` VARCHAR(50) NULL,
+    ADD COLUMN `subject` VARCHAR(255) NOT NULL DEFAULT 'General Feedback';
