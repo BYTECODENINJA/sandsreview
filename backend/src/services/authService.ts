@@ -11,54 +11,15 @@ import {
 const prisma = new PrismaClient();
 
 export class AuthService {
+  /**
+   * DEPRECATED: Public registration is disabled
+   * Only admins can create accounts via createOfficer()
+   */
   async register(email: string, password: string, name: string) {
-    // Check if user exists
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      throw new AppError(HttpStatus.CONFLICT, 'Email already registered');
-    }
-
-    // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    // Create user
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        name,
-        role: 'officer',
-      },
-    });
-
-    // Generate tokens
-    const accessToken = generateAccessToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role as any,
-    });
-
-    const refreshToken = generateRefreshToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role as any,
-    });
-
-    // Store refresh token
-    await this.storeRefreshToken(user.id, refreshToken);
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
-      accessToken,
-      refreshToken,
-    };
+    throw new AppError(
+      HttpStatus.FORBIDDEN,
+      'Self-registration is disabled. Contact an administrator to create an account.'
+    );
   }
 
   async createOfficer(

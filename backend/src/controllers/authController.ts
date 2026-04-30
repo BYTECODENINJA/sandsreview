@@ -10,11 +10,7 @@ import { authService } from '../services/authService.js';
 import { AuthRequest } from '../middleware/errors.js';
 
 export const register = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const result = RegisterSchema.safeParse(req.body);
-  if (!result.success) return handleValidationError(res, result.error);
-
-  const data = await authService.register(result.data.email, result.data.password, result.data.name);
-  return sendSuccess(res, data, HttpStatus.CREATED);
+  return sendError(res, HttpStatus.FORBIDDEN, 'Self-registration is disabled. Contact an administrator to create an account.');
 });
 
 export const createOfficer = asyncHandler(async (req: AuthRequest, res: Response) => {

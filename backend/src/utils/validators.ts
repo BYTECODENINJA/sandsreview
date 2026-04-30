@@ -41,6 +41,7 @@ export const CreateSiteSchema = z.object({
   location: z.string().min(1).max(255),
   condition: z.preprocess((val) => String(val).toUpperCase(), z.enum(['SAFE', 'RISKY', 'ILLEGAL'])).default('SAFE'),
   description: z.string().optional(),
+  assignedOfficerId: z.string().uuid().optional(), // Officer to assign to this site
   lat: z.coerce.number().optional().nullable(),
   lng: z.coerce.number().optional().nullable(),
 });
@@ -50,6 +51,7 @@ export const UpdateSiteSchema = z.object({
   location: z.string().min(1).max(255).optional(),
   condition: z.preprocess((val) => val ? String(val).toUpperCase() : undefined, z.enum(['SAFE', 'RISKY', 'ILLEGAL']).optional()),
   description: z.string().optional(),
+  assignedOfficerId: z.string().uuid().optional().nullable(), // Can update assigned officer
   lat: z.coerce.number().optional().nullable(),
   lng: z.coerce.number().optional().nullable(),
 });

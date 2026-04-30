@@ -1,130 +1,132 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "mysql"
-    url      = env("DATABASE_URL")
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-    id             String   @id @default(cuid())
-    email          String   @unique @db.VarChar(255)
-    passwordHash   String   @db.VarChar(255)
-    name           String   @db.VarChar(100)
-    role           UserRole
-    assignedSiteId String?
-    createdAt      DateTime @default(now())
-    updatedAt      DateTime @updatedAt
+  id               String     @id @default(cuid())
+  email            String     @unique @db.VarChar(255)
+  passwordHash     String     @db.VarChar(255)
+  name             String     @db.VarChar(100)
+  role             UserRole
+  assignedSiteId   String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  phone            String?    @db.VarChar(20)
+  assignedLocation String?    @db.VarChar(255)
+  feedback         Feedback[]
+  reports          Report[]
+  sessions         Session[]
+  assignedSites    Site[]     @relation("SiteOfficer")
 
-    sessions Session[]
-    reports  Report[]
-    feedback Feedback[]
-
-    @@index([email])
-    @@index([role])
+  @@index([email])
+  @@index([role])
 }
 
 model Session {
-    id           String   @id @default(cuid())
-    userId       String
-    refreshToken String   @db.VarChar(500)
-    expiresAt    DateTime
-    createdAt    DateTime @default(now())
-    user         User     @relation(fields: [userId], references: [id])
+  id           String   @id @default(cuid())
+  userId       String
+  refreshToken String   @db.VarChar(500)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
 
-    @@index([userId])
-    @@index([expiresAt])
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Site {
-    id          String   @id @default(cuid())
-    name        String   @db.VarChar(255)
-    location    String   @db.VarChar(500)
-    status      String   @db.VarChar(50)
-    condition   String   @db.VarChar(50)
-    description String?  @db.Text
-    photoUrl    String?  @db.Text
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+  id                String   @id @default(cuid())
+  name              String   @db.VarChar(255)
+  location          String   @db.VarChar(500)
+  status            String   @db.VarChar(50)
+  condition         String   @db.VarChar(50)
+  description       String?  @db.Text
+  photoUrl          String?  @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  assignedOfficerId String?
+  reports           Report[]
+  assignedOfficer   User?    @relation("SiteOfficer", fields: [assignedOfficerId], references: [id])
 
-    reports Report[]
-
-    @@index([status])
-    @@index([condition])
+  @@index([status])
+  @@index([condition])
+  @@index([assignedOfficerId])
 }
 
 model Report {
-    id          String   @id @default(cuid())
-    userId      String
-    userName    String   @db.VarChar(100)
-    siteId      String
-    siteName    String   @db.VarChar(255)
-    issueType   String   @db.VarChar(100)
-    description String   @db.Text
-    severity    String   @db.VarChar(50)
-    photoUrl    String?  @db.Text
-    location    String?  @db.VarChar(500)
-    status      String   @default("OPEN") @db.VarChar(50)
-    category    String?  @default("GENERAL") @db.VarChar(50)
-    phone       String?  @db.VarChar(50)
-    subject     String   @default("General Feedback") @db.VarChar(255)
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+  id          String     @id @default(cuid())
+  userId      String
+  userName    String     @db.VarChar(100)
+  siteId      String
+  siteName    String     @db.VarChar(255)
+  issueType   String     @db.VarChar(100)
+  description String     @db.Text
+  severity    String     @db.VarChar(50)
+  photoUrl    String?    @db.Text
+  location    String?    @db.VarChar(500)
+  status      String     @default("OPEN") @db.VarChar(50)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  category    String?    @default("GENERAL") @db.VarChar(50)
+  phone       String?    @db.VarChar(50)
+  subject     String     @default("General Feedback") @db.VarChar(255)
+  feedback    Feedback[]
+  site        Site       @relation(fields: [siteId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
 
-    user     User       @relation(fields: [userId], references: [id])
-    site     Site       @relation(fields: [siteId], references: [id])
-    feedback Feedback[]
-
-    @@index([userId])
-    @@index([siteId])
-    @@index([status])
+  @@index([userId])
+  @@index([siteId])
+  @@index([status])
 }
 
 model Feedback {
-    id        String   @id @default(cuid())
-    reportId  String
-    authorId  String
-    message   String   @db.Text
-    createdAt DateTime @default(now())
+  id        String   @id @default(cuid())
+  reportId  String
+  authorId  String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+  author    User     @relation(fields: [authorId], references: [id])
+  report    Report   @relation(fields: [reportId], references: [id])
 
-    report Report @relation(fields: [reportId], references: [id])
-    author User   @relation(fields: [authorId], references: [id])
-
-    @@index([reportId])
-    @@index([authorId])
+  @@index([reportId])
+  @@index([authorId])
 }
 
 model Blog {
-    id          String    @id @default(cuid())
-    title       String    @db.VarChar(255)
-    slug        String    @unique @db.VarChar(255)
-    content     String    @db.LongText
-    excerpt     String?   @db.Text
-    imageUrl    String?   @db.Text
-    status      String    @default("DRAFT") @db.VarChar(50)
-    publishedAt DateTime?
-    createdAt   DateTime  @default(now())
-    updatedAt   DateTime  @updatedAt
+  id          String    @id @default(cuid())
+  title       String    @db.VarChar(255)
+  slug        String    @unique @db.VarChar(255)
+  content     String    @db.LongText
+  excerpt     String?   @db.Text
+  imageUrl    String?   @db.Text
+  status      String    @default("DRAFT") @db.VarChar(50)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-    @@index([status])
-    @@index([publishedAt])
-}
-
-enum UserRole {
-    admin
-    officer
+  @@index([status])
+  @@index([publishedAt])
 }
 
 model Contact {
-    id        String   @id @default(cuid())
-    name      String   @db.VarChar(255)
-    email     String   @db.VarChar(255)
-    message   String   @db.Text
-    status    String   @default("NEW") @db.VarChar(50)
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(255)
+  email     String   @db.VarChar(255)
+  message   String   @db.Text
+  status    String   @default("NEW") @db.VarChar(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-    @@index([status])
-    @@index([createdAt])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  officer
+  admin
 }

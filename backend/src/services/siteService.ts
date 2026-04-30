@@ -8,12 +8,36 @@ const prisma = new PrismaClient();
 export class SiteService {
   async listSites() {
     return prisma.site.findMany({
+      include: {
+        assignedOfficer: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async getSite(id: string) {
-    const site = await prisma.site.findUnique({ where: { id } });
+    const site = await prisma.site.findUnique({
+      where: { id },
+      include: {
+        assignedOfficer: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+          },
+        },
+      },
+    });
     if (!site) {
       throw new AppError(HttpStatus.NOT_FOUND, 'Site not found');
     }
@@ -21,7 +45,40 @@ export class SiteService {
   }
 
   async createSite(data: CreateSiteInput & { photoUrl?: string }) {
-    return prisma.site.create({ data });
+    // Validate officer exists if provided
+    if (data.assignedOfficerId) {
+      const officer = await prisma.user.findUnique({
+        where: { id: data.assignedOfficerId },
+      });
+      if (!officer) {
+        throw new AppError(HttpStatus.NOT_FOUND, 'Officer not found');
+      }
+      if (officer.role !== 'officer') {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'Assigned user must have officer role');
+      }
+    }
+
+    return prisma.site.create({
+      data: {
+        name: data.name,
+        location: data.location,
+        condition: data.condition,
+        description: data.description,
+        photoUrl: data.photoUrl,
+        assignedOfficerId: data.assignedOfficerId,
+      },
+      include: {
+        assignedOfficer: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+          },
+        },
+      },
+    });
   }
 
   async updateSite(id: string, data: UpdateSiteInput & { photoUrl?: string }) {
@@ -30,12 +87,46 @@ export class SiteService {
       throw new AppError(HttpStatus.NOT_FOUND, 'Site not found');
     }
 
+    // Validate officer exists if provided
+    if (data.assignedOfficerId !== undefined && data.assignedOfficerId !== null) {
+      const officer = await prisma.user.findUnique({
+        where: { id: data.assignedOfficerId },
+      });
+      if (!officer) {
+        throw new AppError(HttpStatus.NOT_FOUND, 'Officer not found');
+      }
+      if (officer.role !== 'officer') {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'Assigned user must have officer role');
+      }
+    }
+
     // Delete old photo if new one provided
     if (data.photoUrl && site.photoUrl) {
       await deleteUploadedFile(site.photoUrl);
     }
 
-    return prisma.site.update({ where: { id }, data });
+    return prisma.site.update({
+      where: { id },
+      data: {
+        name: data.name,
+        location: data.location,
+        condition: data.condition,
+        description: data.description,
+        photoUrl: data.photoUrl,
+        assignedOfficerId: data.assignedOfficerId,
+      },
+      include: {
+        assignedOfficer: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            role: true,
+          },
+        },
+      },
+    });
   }
 
   async deleteSite(id: string) {
