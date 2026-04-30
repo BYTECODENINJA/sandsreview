@@ -34,9 +34,9 @@ export function SiteDetails() {
           ApiClient.getSite(id),
           ApiClient.listReports(),
         ]);
-        setSite(siteData);
+        setSite(siteData as SandSite);
         setReports(
-          reportsData
+          (reportsData as Report[])
             .filter((r: Report) => r.siteId === id)
             .sort(
               (a: Report, b: Report) =>
@@ -209,7 +209,7 @@ export function SiteDetails() {
                               />
                             </div>
                           )}
-                          <div className="flex-grow space-y-4">
+                          <div className="grow space-y-4">
                             <p className="text-slate-700 leading-relaxed font-medium">
                               {report.message}
                             </p>
