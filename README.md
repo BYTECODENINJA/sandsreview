@@ -1,4 +1,4 @@
-# Makueni Sand Mining Management System - Official Documentation
+# Makueni Sand Mining Management System
 
 ## 1. Introduction & Overview
 
