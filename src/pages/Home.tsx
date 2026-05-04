@@ -26,24 +26,37 @@ export function Home() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [loadingBlogs, setLoadingBlogs] = useState(true);
 
-  const backgroundImages = [
-    "/logos/image1.jpg",
-    "/logos/image2.jpg",
-    "/logos/image3.jpg",
+  const HERO_SLIDES = [
+    {
+      image: "/logos/image1.jpg",
+      title: "Strengthening Climate-smart Agriculture",
+      subtext: "Government and partner investments in irrigation and storage are strengthening food security and reducing post-harvest losses across Makueni."
+    },
+    {
+      image: "/logos/image2.jpg",
+      title: "Sustainable Riverbed Protection",
+      subtext: "Our commitment to environmental conservation ensures that sand harvesting remains a benefit to our people without compromising our future."
+    },
+    {
+      image: "/logos/image3.jpg",
+      title: "Transparent Community Oversight",
+      subtext: "Empowering citizens through the Sand Sites Portal to monitor compliance and report activities across all designated harvesting zones."
+    }
   ];
+
+  const currentSlide = HERO_SLIDES[currentIndex];
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % backgroundImages.length);
+      setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 10000);
     return () => clearInterval(timer);
-  }, []);
+  }, [HERO_SLIDES.length]);
 
   useEffect(() => {
     const fetchLatestBlogs = async () => {
       try {
         const data = await ApiClient.listBlogs(true);
-        // Only take the latest 3
         setBlogs(data.slice(0, 3));
       } catch (error) {
         console.error("Failed to fetch blogs:", error);
@@ -54,76 +67,60 @@ export function Home() {
     fetchLatestBlogs();
   }, []);
 
-  const nextSlide = () => {
-    setCurrentIndex((prev) => (prev + 1) % backgroundImages.length);
-  };
-
-  const prevSlide = () => {
-    setCurrentIndex(
-      (prev) => (prev - 1 + backgroundImages.length) % backgroundImages.length,
-    );
-  };
-
-  const currentImage = backgroundImages[currentIndex];
-
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Hero Section with Slideshow */}
-      <section className="relative h-[500px] flex items-center overflow-hidden bg-gray-400 text-slate-950">
-        <AnimatePresence>
+      {/* Hero Section with Makueni Branding */}
+      <section className="relative h-[650px] flex items-center overflow-hidden bg-slate-900">
+        <AnimatePresence mode="wait">
           <motion.div
             key={currentIndex}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 2, ease: "easeInOut" }}
+            transition={{ duration: 1 }}
             className="absolute inset-0 z-0"
           >
             <img
-              src={currentImage}
-              alt={`Background ${currentIndex + 1}`}
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
+              src={currentSlide.image}
+              alt={currentSlide.title}
+              className="w-full h-full object-cover scale-105"
             />
-            <div className="absolute inset-0 bg-black/40"></div>
+            {/* Dark Blue Overlay - Stronger on the left */}
+            <div className="absolute inset-0 bg-gradient-to-r from-makueni-blue/95 via-makueni-blue/60 to-transparent"></div>
           </motion.div>
         </AnimatePresence>
 
-        <div className="container relative z-10 mx-auto px-4 md:px-8 flex flex-col items-center text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="max-w-4xl"
-          >
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tighter mb-4 leading-[0.8] text-rgba(39, 230, 39, 1) drop-shadow-sm">
-              Makueni SAND SITES
-            </h1>
-            <p className="text-lg text-slate-900 font-bold mb-6 leading-tight max-w-2xl mx-auto bg-white/40 backdrop-blur-sm p-4 rounded-2xl">
-              Sustainable sand harvesting for a better tomorrow. Protecting our
-              rivers, empowering our people.
-            </p>
-          </motion.div>
+        <div className="container relative z-10 mx-auto px-4 md:px-12 lg:px-20">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentIndex}
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="max-w-4xl"
+            >
+              <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white leading-[1.05] mb-8 tracking-tighter drop-shadow-2xl">
+                {currentSlide.title}
+              </h1>
+              <p className="text-xl md:text-2xl text-white/80 font-medium leading-relaxed max-w-2xl lowercase first-letter:uppercase">
+                {currentSlide.subtext}
+              </p>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        {/* Slideshow Controls */}
-        <div className="absolute inset-x-0 top-1/2 transform -translate-y-1/2 z-30 flex justify-between px-2 sm:px-8 md:px-16 pointer-events-none">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={prevSlide}
-            className="h-10 w-10 md:h-16 md:w-16 rounded-full bg-white/20 backdrop-blur-md border-2 border-white/50 text-white hover:bg-white hover:text-slate-900 transition-all pointer-events-auto shadow-lg"
-          >
-            <ChevronLeft className="h-5 w-5 md:h-8 md:w-8" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={nextSlide}
-            className="h-10 w-10 md:h-16 md:w-16 rounded-full bg-white/20 backdrop-blur-md border-2 border-white/50 text-white hover:bg-white hover:text-slate-900 transition-all pointer-events-auto shadow-lg"
-          >
-            <ChevronRight className="h-5 w-5 md:h-8 md:w-8" />
-          </Button>
+        {/* Navigation Dots */}
+        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex gap-3">
+          {HERO_SLIDES.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setCurrentIndex(i)}
+              className={`h-1.5 rounded-full transition-all duration-500 ${
+                currentIndex === i ? "bg-makueni-gold w-12" : "bg-white/20 w-3 hover:bg-white/40"
+              }`}
+            />
+          ))}
         </div>
       </section>
 
@@ -131,7 +128,7 @@ export function Home() {
       <section className="py-20 bg-white">
         <div className="container mx-auto px-4 md:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-xs font-black text-secondary uppercase tracking-[0.3em] mb-2">
+            <h2 className="text-xs font-black text-makueni-blue uppercase tracking-[0.3em] mb-2">
               Latest Updates
             </h2>
             <h3 className="text-4xl font-black tracking-tighter text-slate-950">
@@ -164,7 +161,7 @@ export function Home() {
                       </div>
                     )}
                     <div className="absolute top-4 left-4">
-                      <Badge className="bg-secondary text-white border-none rounded-full px-4 py-2 font-bold uppercase text-[10px] tracking-widest">
+                      <Badge className="bg-makueni-gold text-makueni-blue border-none rounded-full px-4 py-2 font-bold uppercase text-[10px] tracking-widest shadow-sm">
                         Updates
                       </Badge>
                     </div>
@@ -176,7 +173,7 @@ export function Home() {
                       year: "numeric",
                     })}
                   </p>
-                  <h4 className="text-xl font-black tracking-tighter text-slate-950 group-hover:text-secondary transition-colors leading-tight">
+                  <h4 className="text-xl font-black tracking-tighter text-slate-950 group-hover:text-makueni-blue transition-colors leading-tight">
                     {blog.title}
                   </h4>
                 </Link>
@@ -193,7 +190,7 @@ export function Home() {
               <Button
                 asChild
                 variant="outline"
-                className="rounded-full px-8 h-12 border-2 border-slate-200 font-bold hover:bg-slate-50 transition-all"
+                className="rounded-full px-8 h-12 border-2 border-slate-200 font-bold hover:bg-slate-50 hover:text-makueni-blue transition-all"
               >
                 <Link to="/blog" className="flex items-center gap-2">
                   View All Articles <ArrowRight className="w-4 h-4" />

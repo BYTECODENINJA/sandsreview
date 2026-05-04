@@ -62,7 +62,7 @@ export function Navbar() {
   return (
     <>
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full bg-gray-200 border-b border-slate-200 shadow-sm">
+      <header className="sticky top-0 z-50 w-full bg-white border-b border-slate-100 shadow-sm">
         <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-8">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 flex-shrink-0">
@@ -71,24 +71,33 @@ export function Navbar() {
               alt="Makueni Logo"
               className="h-16 w-auto object-contain"
             />
-            <span className="font-black text-xl tracking-tighter text-slate-900 hidden sm:block">
-              SAND SITES
+            <span className="font-black text-xl tracking-tighter text-slate-900 hidden sm:block uppercase">
+              Sand Sites
             </span>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-10">
             {NAV_LINKS.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
-                className={`text-sm font-semibold tracking-wide transition-all duration-200 pb-0.5 border-b-2 ${
+                className={`relative text-sm font-bold uppercase tracking-widest transition-all duration-200 py-2 group ${
                   isActive(to)
-                    ? "text-secondary border-secondary"
-                    : "text-slate-600 border-transparent hover:text-secondary hover:border-secondary"
+                    ? "text-makueni-blue"
+                    : "text-slate-500 hover:text-makueni-blue"
                 }`}
               >
                 {label}
+                {isActive(to) && (
+                  <motion.div
+                    layoutId="nav-underline"
+                    className="absolute -bottom-1 left-0 right-0 h-1.5 bg-makueni-gold"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                {!isActive(to) && (
+                  <div className="absolute -bottom-1 left-0 right-0 h-1.5 bg-makueni-gold opacity-0 group-hover:opacity-20 transition-opacity" />
+                )}
               </Link>
             ))}
           </nav>
@@ -101,11 +110,11 @@ export function Navbar() {
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-primary"
+                      className="h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-makueni-blue transition-colors"
                     >
                       <Avatar className="h-10 w-10">
                         <AvatarImage alt={profile.name} />
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
+                        <AvatarFallback className="bg-makueni-blue/10 text-makueni-blue font-bold text-sm">
                           {profile.name[0]}
                         </AvatarFallback>
                       </Avatar>
@@ -153,9 +162,7 @@ export function Navbar() {
             ) : (
               <Button
                 onClick={() => navigate("/login")}
-                variant="secondary"
-                size="sm"
-                className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6"
+                className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6 bg-makueni-blue hover:bg-makueni-blue/90 text-white shadow-lg shadow-makueni-blue/20"
               >
                 Staff Login
               </Button>
@@ -193,6 +200,9 @@ export function Navbar() {
             </AnimatePresence>
           </button>
         </div>
+
+        {/* Makueni Blue Bar - Full Width */}
+        <div className="h-1.5 w-full bg-makueni-blue"></div>
       </header>
 
       {/* ── Mobile Backdrop ──────────────────────────────────────── */}
