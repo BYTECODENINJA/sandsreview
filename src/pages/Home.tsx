@@ -17,10 +17,14 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { useSites } from "@/lib/useSites";
 import { SITE_STATUSES } from "@/constants";
+import ApiClient from "@/lib/apiClient";
+import { BlogPost } from "@/types";
 
 export function Home() {
   const { sites } = useSites();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [loadingBlogs, setLoadingBlogs] = useState(true);
 
   const backgroundImages = [
     "/logos/image1.jpg",
@@ -33,6 +37,21 @@ export function Home() {
       setCurrentIndex((prev) => (prev + 1) % backgroundImages.length);
     }, 10000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const fetchLatestBlogs = async () => {
+      try {
+        const data = await ApiClient.listBlogs(true);
+        // Only take the latest 3
+        setBlogs(data.slice(0, 3));
+      } catch (error) {
+        console.error("Failed to fetch blogs:", error);
+      } finally {
+        setLoadingBlogs(false);
+      }
+    };
+    fetchLatestBlogs();
   }, []);
 
   const nextSlide = () => {
@@ -121,34 +140,67 @@ export function Home() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8 mb-12">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="group cursor-pointer">
-                <div className="relative h-64 overflow-hidden rounded-3xl mb-6">
-                  <img
-                    src={`/logos/image${i}.jpg`}
-                    alt="Blog"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute top-4 left-4">
-                    <Badge className="bg-secondary text-white border-none rounded-full px-4 py-2 font-bold">
-                      NEWS
-                    </Badge>
-                  </div>
+            {loadingBlogs ? (
+              [1, 2, 3].map((i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="h-64 bg-slate-100 rounded-3xl mb-6" />
+                  <div className="h-4 w-24 bg-slate-100 rounded mb-2" />
+                  <div className="h-6 bg-slate-100 rounded w-full" />
                 </div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                  April {10 - i}, 2026
-                </p>
-                <h4 className="text-xl font-black tracking-tighter text-slate-950 group-hover:text-secondary transition-colors leading-tight">
-                  {i === 1
-                    ? "Restoring the Athi River Basin"
-                    : i === 2
-                      ? "New Regulations for Transporters"
-                      : "Community-Led Conservation"}
-                </h4>
+              ))
+            ) : blogs.length > 0 ? (
+              blogs.map((blog) => (
+                <Link key={blog.id} to={`/blog/${blog.slug}`} className="group cursor-pointer">
+                  <div className="relative h-64 overflow-hidden rounded-3xl mb-6">
+                    {blog.imageUrl ? (
+                      <img
+                        src={ApiClient.getAssetUrl(blog.imageUrl)}
+                        alt={blog.title}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-slate-100 flex items-center justify-center">
+                        <Globe className="w-10 h-10 text-slate-300" />
+                      </div>
+                    )}
+                    <div className="absolute top-4 left-4">
+                      <Badge className="bg-secondary text-white border-none rounded-full px-4 py-2 font-bold uppercase text-[10px] tracking-widest">
+                        Updates
+                      </Badge>
+                    </div>
+                  </div>
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
+                    {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </p>
+                  <h4 className="text-xl font-black tracking-tighter text-slate-950 group-hover:text-secondary transition-colors leading-tight">
+                    {blog.title}
+                  </h4>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-3 text-center py-10 text-slate-400">
+                <p>No articles published yet. Check back soon!</p>
               </div>
-            ))}
+            )}
           </div>
+
+          {blogs.length > 0 && (
+            <div className="flex justify-center mt-4">
+              <Button
+                asChild
+                variant="outline"
+                className="rounded-full px-8 h-12 border-2 border-slate-200 font-bold hover:bg-slate-50 transition-all"
+              >
+                <Link to="/blog" className="flex items-center gap-2">
+                  View All Articles <ArrowRight className="w-4 h-4" />
+                </Link>
+              </Button>
+            </div>
+          )}
         </div>
       </section>
     </div>

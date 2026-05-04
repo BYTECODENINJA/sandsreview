@@ -125,6 +125,7 @@ export class UserService {
     }
 
     await prisma.$transaction(async (tx) => {
+      // Set relations to null to preserve data but detach from user
       await tx.site.updateMany({
         where: { assignedOfficerId: id },
         data: { assignedOfficerId: null },
@@ -137,7 +138,8 @@ export class UserService {
         where: { authorId: id },
         data: { authorId: null },
       });
-      await tx.session.deleteMany({ where: { userId: id } });
+      
+      // Sessions are now handled by onDelete: Cascade in schema
       await tx.user.delete({ where: { id } });
     });
   }

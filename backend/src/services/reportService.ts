@@ -76,7 +76,7 @@ export class ReportService {
     return this.toApiReport(updated);
   }
 
-  async addFeedback(reportId: string, authorId: string, authorName: string, authorRole: string, message: string) {
+  async addFeedback(reportId: string, authorId: string, authorName: string, authorRole: string, message: string, photoUrl?: string) {
     const report = await prisma.report.findUnique({ where: { id: reportId } });
     if (!report) {
       throw new AppError(HttpStatus.NOT_FOUND, 'Report not found');
@@ -89,6 +89,7 @@ export class ReportService {
         authorName,
         authorRole: authorRole as any,
         message,
+        photoUrl,
       },
     });
   }

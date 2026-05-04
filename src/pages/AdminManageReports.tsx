@@ -228,14 +228,14 @@ export function AdminManageReports() {
                     </div>
                   </div>
 
-                  {/* Citizen Communication Channel */}
+                   {/* Citizen Communication Channel */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-3">
                       <div className="h-0.5 flex-1 bg-slate-100"></div>
                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Communication Channel</span>
                       <div className="h-0.5 flex-1 bg-slate-100"></div>
                     </div>
-                    <ReportChat report={selectedReport} />
+                    <ReportChat report={selectedReport} hideAvatars />
                   </div>
                 </div>
               </CardContent>

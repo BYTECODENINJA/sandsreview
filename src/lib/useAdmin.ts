@@ -144,12 +144,17 @@ export function useAdmin() {
     }
   };
 
-  const updateBlog = async (id: string, data: Partial<BlogPost>) => {
+  const updateBlog = async (id: string, data: Partial<BlogPost>, imageFile?: File | null) => {
     try {
-      await ApiClient.updateBlog(id, data);
+      if (imageFile) {
+        toast.loading('Updating cover image…', { id: 'blog-update' });
+      }
+      await ApiClient.updateBlog(id, data, imageFile || undefined);
+      if (imageFile) toast.dismiss('blog-update');
       toast.success('Article updated');
       fetchAllData(true);
     } catch (error: any) {
+      if (imageFile) toast.dismiss('blog-update');
       toast.error(error.message || 'Failed to update article');
     }
   };
@@ -158,7 +163,7 @@ export function useAdmin() {
     try {
       await ApiClient.deleteBlog(id);
       toast.success('Article deleted');
-      setBlogs(blogs.filter(b => b.id !== id));
+      setBlogs(prev => prev.filter(b => b.id !== id));
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete article');
     }
@@ -203,7 +208,7 @@ export function useAdmin() {
     try {
       await ApiClient.deleteContact(id);
       toast.success('Conversation deleted');
-      setContacts(contacts.filter(c => c.id !== id));
+      setContacts(prev => prev.filter(c => c.id !== id));
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete conversation');
     }
@@ -233,7 +238,7 @@ export function useAdmin() {
     try {
       await ApiClient.deleteUser(id);
       toast.success('Officer removed successfully');
-      setUsers(users.filter(u => u.uid !== id));
+      setUsers(prev => prev.filter(u => u.uid !== id));
     } catch (error: any) {
       toast.error(error.message || 'Failed to remove officer');
     }
@@ -243,7 +248,7 @@ export function useAdmin() {
     try {
       await ApiClient.updateUser(id, { isActive: !currentStatus });
       toast.success(`Officer ${currentStatus ? 'deactivated' : 'activated'} successfully`);
-      setUsers(users.map(u => u.uid === id ? { ...u, isActive: !currentStatus } : u));
+      setUsers(prev => prev.map(u => u.uid === id ? { ...u, isActive: !currentStatus } : u));
     } catch (error: any) {
       toast.error(error.message || 'Failed to update officer status');
     }

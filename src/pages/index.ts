@@ -13,6 +13,7 @@ export * from './AdminManageOfficers';
 export * from './AdminAnalytics';
 export * from './OfficerDashboard';
 export * from './Blog';
+export * from './BlogDetail';
 export * from './Legal';
 export * from './Contact';
 export * from './AdminManageContacts';

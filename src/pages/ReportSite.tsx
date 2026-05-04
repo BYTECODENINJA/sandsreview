@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import ApiClient from "@/lib/apiClient";
 import { ISSUE_TYPES } from "@/constants";
@@ -34,6 +34,10 @@ import {
   SwitchCamera,
   MessageSquare,
   ArrowRight,
+  Shield,
+  Clock,
+  CheckCircle2,
+  LayoutGrid
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SandSite, Report } from "@/types";
@@ -261,20 +265,19 @@ function PhotoInput({
 
 export function ReportSite() {
   const { id } = useParams<{ id: string }>();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [site, setSite] = useState<SandSite | null>(null);
   const [allSites, setAllSites] = useState<SandSite[]>([]);
   const [allReports, setAllReports] = useState<Report[]>([]);
   const [activeTab, setActiveTab] = useState("all");
 
-  const ISSUE_TYPES = [
-  { value: "ILLEGAL_MINING", label: "Illegal Mining" },
-  { value: "ENVIRONMENTAL_CONCERN", label: "Environmental Damage" }, // Backend uses ENVIRONMENTAL_CONCERN
-  { value: "UNSAFE_OPERATIONS", label: "Unsafe Operations" },
-  { value: "OTHER", label: "Other Issues" },
-];
+  const ISSUE_TYPES_LIST = [
+    { value: "ILLEGAL_MINING", label: "Illegal Mining" },
+    { value: "ENVIRONMENTAL_CONCERN", label: "Environmental Damage" },
+    { value: "UNSAFE_OPERATIONS", label: "Unsafe Operations" },
+    { value: "OTHER", label: "Other Issues" },
+  ];
 
   const [formData, setFormData] = useState({
     siteId: id || "",
@@ -288,7 +291,6 @@ export function ReportSite() {
   });
 
   useEffect(() => {
-    // Load sites and existing reports
     const fetchData = async () => {
       try {
         const [sitesData, reportsData] = await Promise.all([
@@ -297,11 +299,6 @@ export function ReportSite() {
         ]);
         setAllSites(sitesData);
         setAllReports(reportsData);
-        
-        if (id) {
-          const s = sitesData.find((s: any) => s.id === id);
-          if (s) setSite(s);
-        }
       } catch (error) {
         console.error("Error fetching data:", error);
       }
@@ -325,16 +322,15 @@ export function ReportSite() {
         {
           ...formData,
           userName: formData.userName || "Anonymous",
-          siteId: formData.siteId || null,           // send null, not empty string
-          siteName: formData.siteId                  // will be looked up server-side
+          siteId: formData.siteId === "GENERAL" || !formData.siteId ? null : formData.siteId,
+          siteName: formData.siteId && formData.siteId !== "GENERAL"
             ? allSites.find(s => s.id === formData.siteId)?.name || "Unknown Site"
             : "General Area",
         },
         photoFile,
       );
-      toast.success("Feedback submitted. Thank you for your contribution!");
+      toast.success("Feedback submitted. Thank you!");
       
-      // Clear form except user info
       setFormData(prev => ({
         ...prev,
         subject: "",
@@ -342,12 +338,11 @@ export function ReportSite() {
         photoUrl: "",
       }));
       
-      // Refresh reports
       const reportsData = await ApiClient.listReports();
       setAllReports(reportsData);
     } catch (error) {
       console.error("Failed to submit report:", error);
-      toast.error("Failed to submit feedback. Please try again.");
+      toast.error("Failed to submit feedback.");
     } finally {
       setLoading(false);
     }
@@ -359,9 +354,7 @@ export function ReportSite() {
     const bstr = atob(arr[1]);
     let n = bstr.length;
     const u8arr = new Uint8Array(n);
-    while (n--) {
-      u8arr[n] = bstr.charCodeAt(n);
-    }
+    while (n--) { u8arr[n] = bstr.charCodeAt(n); }
     return new File([u8arr], filename, { type: mime });
   };
 
@@ -371,204 +364,274 @@ export function ReportSite() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/50 py-8 px-4 md:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50/50 py-12 px-4 md:px-8">
+      <div className="max-w-7xl mx-auto space-y-8">
         
-        {/* Top Header / Filter Bar */}
-        <div className="flex flex-col md:flex-row justify-between items-center bg-white p-2 rounded-3xl border shadow-sm gap-4">
-          <div className="flex gap-2">
+        {/* Header & Filter */}
+        <div className="flex flex-col md:flex-row justify-between items-center gap-6 bg-white p-3 rounded-[2rem] border border-slate-100 shadow-sm">
+          <div className="flex gap-2 p-1 bg-slate-50 rounded-2xl">
             {[
-              { id: "all", label: "All", count: allReports.length },
-              { id: "project", label: "Project", count: allReports.filter(r => r.category === "PROJECT").length },
-              { id: "general", label: "General", count: allReports.filter(r => r.category === "GENERAL").length },
+              { id: "all", label: "All Feedback", count: allReports.length },
+              { id: "project", label: "Site Reports", count: allReports.filter(r => r.category === "PROJECT").length },
+              { id: "general", label: "General Inquiries", count: allReports.filter(r => r.category === "GENERAL").length },
             ].map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-6 py-2.5 rounded-2xl text-sm font-bold transition-all flex items-center gap-2 ${
+                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-3 ${
                   activeTab === tab.id 
-                    ? "bg-sky-100 text-sky-700 shadow-sm ring-1 ring-sky-200" 
-                    : "text-slate-500 hover:bg-slate-50"
+                    ? "bg-white text-sky-600 shadow-sm ring-1 ring-slate-200" 
+                    : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                {tab.label} <span className="opacity-50 text-[10px] bg-slate-200/50 px-1.5 py-0.5 rounded-full">{tab.count}</span>
+                {tab.label} <span className="opacity-40 text-[9px] bg-slate-200/50 px-2 py-0.5 rounded-full">{tab.count}</span>
               </button>
             ))}
           </div>
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-widest hidden md:block">
-            Makueni County Feedback Portal
+          <div className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] pr-6">
+            Makueni County Public Oversight Portal
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
           {/* LEFT: Feed of existing reports */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-6">
             <AnimatePresence mode="popLayout">
-              {filteredReports.map((report, idx) => (
-                <motion.div
-                  key={report.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm hover:shadow-md transition-all group"
-                >
-                  <div className="flex gap-4">
-                    <div className="h-10 w-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-600 font-black text-sm border border-sky-100 shrink-0">
-                      {report.userName?.[0]?.toUpperCase() || "A"}
-                    </div>
-                    <div className="flex-grow space-y-3">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-sm font-black text-slate-900">{report.userName}</span>
-                          <Badge 
-                            className={`rounded-full px-4 py-1 text-[10px] uppercase font-black border-none ${
-                              report.status === "RESOLVED" ? "bg-green-100 text-green-700" : 
-                              report.status === "IN_PROGRESS" ? "bg-sky-100 text-sky-700" : 
-                              "bg-orange-100 text-orange-700"
-                            }`}
-                          >
-                            {report.status}
-                          </Badge>
-                        <Badge className="bg-amber-100 text-amber-700 border-none rounded-lg text-[10px] font-black uppercase tracking-tighter flex gap-1 items-center">
-                          <AlertTriangle className="w-2.5 h-2.5" /> {report.category || "GENERAL"}
-                        </Badge>
-                        <span className="text-[10px] font-bold text-slate-400 ml-auto uppercase tracking-tighter">
-                          {new Date(report.createdAt).toLocaleDateString("en-KE", { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </span>
+              {filteredReports.map((report, idx) => {
+                const reportSite = report.siteId ? allSites.find(s => s.id === report.siteId) : null;
+                const hasOfficialResponse = report.feedbacks && report.feedbacks.some((f: any) => f.authorRole === 'admin' || f.authorRole === 'officer');
+                const officialResponse = report.feedbacks?.find((f: any) => f.authorRole === 'admin' || f.authorRole === 'officer');
+
+                return (
+                  <motion.div
+                    key={report.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05 }}
+                    className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
+                  >
+                    <div className="p-10 space-y-8">
+                      {/* 1. Header: Avatar, Name, Badges */}
+                      <div className="flex items-start gap-5">
+                        <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 font-black text-xl shadow-inner border border-slate-100 shrink-0">
+                          {report.userName ? report.userName.charAt(0).toUpperCase() : 'A'}
+                        </div>
+                        <div className="flex-grow">
+                          <div className="flex items-center gap-3 mb-1">
+                            <h3 className="text-lg font-black text-slate-900 tracking-tight">{report.userName}</h3>
+                            {hasOfficialResponse && (
+                              <div className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-green-100">
+                                <CheckCircle2 className="w-3 h-3" /> Responded
+                              </div>
+                            )}
+                            <div className="px-3 py-1 bg-sky-50 text-sky-700 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-sky-100">
+                              <LayoutGrid className="w-3 h-3" /> Project
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 text-slate-400 text-[11px] font-black uppercase tracking-widest">
+                            <Clock className="w-3.5 h-3.5" />
+                            {new Date(report.createdAt).toLocaleDateString("en-GB", { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(report.createdAt).toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit', hour12: true })}
+                          </div>
+                        </div>
                       </div>
-                      
-                      <div className="space-y-1">
-                        <h4 className="text-base font-black tracking-tight text-slate-800">{report.subject || "No Subject"}</h4>
-                        <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+
+                      {/* 2. Project Context Box (Blue Border) */}
+                      {reportSite && (
+                        <div className="bg-sky-50/50 border-l-[6px] border-sky-600 rounded-2xl p-8 space-y-5">
+                          <div className="flex items-center gap-2 text-[10px] font-black text-sky-800 uppercase tracking-[0.2em]">
+                            <LayoutGrid className="w-4 h-4" /> Project
+                          </div>
+                          <div className="space-y-4">
+                            <Link 
+                              to={`/sites/${reportSite.id}`}
+                              className="text-xl font-black text-slate-900 hover:text-sky-600 transition-colors flex items-center gap-2 tracking-tight"
+                            >
+                              {reportSite.name} <ArrowRight className="w-5 h-5 -rotate-45" />
+                            </Link>
+                            <div className="flex flex-wrap items-center gap-4">
+                              <div className="px-4 py-1.5 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-green-600"></div> Completed
+                              </div>
+                              <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <Shield className="w-3.5 h-3.5" /> {reportSite.location} • Makueni
+                              </div>
+                              <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <LayoutGrid className="w-3.5 h-3.5" /> Sand Site Management Unit
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 3. Report Content */}
+                      <div className="space-y-4 px-2">
+                        <h4 className="text-lg font-black text-slate-900 uppercase tracking-tight">
+                          {report.subject || "Community Feedback"}
+                        </h4>
+                        <p className="text-base text-slate-500 leading-relaxed font-medium">
                           {report.message}
                         </p>
                       </div>
 
-                      {report.photoUrl && (
-                        <div className="pt-2">
-                          <img 
-                            src={ApiClient.getAssetUrl(report.photoUrl)}
-                            className="h-32 w-48 object-cover rounded-2xl border" 
-                            alt="evidence"
-                          />
+                      {/* 4. Official Response (Green Border) */}
+                      {officialResponse && (
+                        <div className="bg-green-50/50 border-l-[6px] border-green-600 rounded-2xl p-8 space-y-5">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-[10px] font-black text-green-800 uppercase tracking-[0.2em]">
+                              <ArrowLeft className="w-4 h-4 rotate-90" /> Official Response
+                            </div>
+                            <Link 
+                              to={`/sites/${report.siteId}`}
+                              className="text-[10px] font-black text-green-800 uppercase tracking-widest hover:underline flex items-center gap-2"
+                            >
+                              View Project <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+                          <div className="space-y-6 text-slate-600 text-base leading-relaxed font-medium">
+                            {report.feedbacks.filter((f: any) => f.authorRole === 'admin' || f.authorRole === 'officer').map((resp: any) => (
+                              <div key={resp.id} className="space-y-4">
+                                <p>{resp.message}</p>
+                                {resp.photoUrl && (
+                                  <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl ring-1 ring-slate-100 max-w-lg">
+                                    <img 
+                                      src={ApiClient.getAssetUrl(resp.photoUrl)}
+                                      className="w-full h-64 object-cover" 
+                                      alt="feedback"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
+
+                      {/* 5. Citizen Reports Assets (If any) */}
+                      {report.photoUrl && (
+                         <div className="rounded-[2.5rem] overflow-hidden border-8 border-white shadow-2xl ring-1 ring-slate-100">
+                           <img 
+                             src={ApiClient.getAssetUrl(report.photoUrl)}
+                             className="w-full h-96 object-cover" 
+                             alt="evidence"
+                           />
+                         </div>
+                      )}
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
             
             {filteredReports.length === 0 && (
-              <div className="text-center py-20 bg-white/50 rounded-3xl border border-dashed border-slate-200">
-                <p className="text-slate-400 font-bold text-sm uppercase tracking-widest">No feedback found for this category</p>
+              <div className="text-center py-24 bg-white/40 rounded-[3rem] border-2 border-dashed border-slate-200">
+                <p className="text-slate-400 font-black text-xs uppercase tracking-[0.2em]">No feedback entries found in this sector</p>
               </div>
             )}
           </div>
 
           {/* RIGHT: Submission Form */}
-          <div className="lg:col-span-5 sticky top-8">
-            <Card className="rounded-3xl border-none shadow-2xl shadow-sky-900/5 overflow-hidden bg-white">
-              <CardHeader className="p-8 pb-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-2xl bg-sky-500 flex items-center justify-center text-white shadow-lg shadow-sky-200">
-                    <MessageSquare className="w-5 h-5" />
+          <div className="lg:col-span-5 sticky top-12">
+            <Card className="rounded-[2.5rem] border-none shadow-2xl shadow-sky-900/10 overflow-hidden bg-white">
+              <CardHeader className="p-10 pb-6 bg-slate-50/50 border-b border-slate-50">
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-600 flex items-center justify-center text-white shadow-xl shadow-sky-200">
+                    <MessageSquare className="w-6 h-6" />
                   </div>
-                  <CardTitle className="text-xl font-black tracking-tighter text-slate-900">
-                    Share Your Feedback
-                  </CardTitle>
+                  <div>
+                    <CardTitle className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
+                      Share Your Feedback
+                    </CardTitle>
+                    <p className="text-[10px] font-black text-sky-600 uppercase tracking-widest">Public Contribution</p>
+                  </div>
                 </div>
                 <CardDescription className="text-slate-500 text-sm leading-relaxed font-medium">
-                  Share your thoughts on county sand sites or sand mining activities. You may attach a photo or document.
+                  Contribute to the transparency of sand mining in Makueni. Share your observations, concerns, or inquiries directly with the county oversight team.
                 </CardDescription>
               </CardHeader>
 
-              <CardContent className="p-8 pt-4 space-y-6">
-                <form onSubmit={handleSubmit} className="space-y-5">
+              <CardContent className="p-10 space-y-8">
+                <form onSubmit={handleSubmit} className="space-y-6">
                   
-                  {/* Side-by-side: Name and Phone */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-bold text-slate-600 uppercase tracking-widest pl-1">Your Name</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Your Name</Label>
                       <Input
-                        placeholder="Name (Optional)"
+                        placeholder="Optional"
                         value={formData.userName}
                         onChange={e => setFormData({ ...formData, userName: e.target.value })}
-                        className="rounded-xl bg-slate-50 border-none h-5 focus:ring-sky-500"
+                        className="rounded-2xl bg-slate-50 border-none h-12 focus:ring-sky-500 font-medium px-5 shadow-inner"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-bold text-slate-600 uppercase tracking-widest pl-1">Phone / Email</Label>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Phone / Email</Label>
                       <Input
-                        placeholder="Contact (Optional)"
+                        placeholder="Optional"
                         value={formData.phone}
                         onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                        className="rounded-xl bg-slate-50 border-none h-5 focus:ring-sky-500"
+                        className="rounded-2xl bg-slate-50 border-none h-12 focus:ring-sky-500 font-medium px-5 shadow-inner"
                       />
                     </div>
                   </div>
 
-                  {/* Subject */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-800 uppercase tracking-widest pl-1 flex items-center gap-1">
-                      Subject <span className="text-sky-500">*</span>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1 flex items-center gap-2">
+                      Subject <span className="text-sky-500 font-black">*</span>
                     </Label>
                     <Input
                       placeholder="Brief subject"
                       value={formData.subject}
                       onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                      className="rounded-xl bg-slate-50 border-none h-6 focus:ring-sky-500 font-bold"
+                      className="rounded-2xl bg-slate-50 border-none h-14 focus:ring-sky-500 font-black text-slate-900 px-5 shadow-inner uppercase tracking-tight"
                       required
                     />
                   </div>
 
-                  {/* Message */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-bold text-slate-800 uppercase tracking-widest pl-1 flex items-center gap-1">
-                      Message <span className="text-sky-500">*</span>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1 flex items-center gap-2">
+                      Message <span className="text-sky-500 font-black">*</span>
                     </Label>
                     <Textarea
                       placeholder="Describe your feedback..."
-                      className="min-h-[100px] rounded-2xl bg-slate-50 border-none resize-none focus:ring-sky-500 text-slate-700 leading-relaxed"
+                      className="min-h-[140px] rounded-[1.5rem] bg-slate-50 border-none resize-none focus:ring-sky-500 text-slate-700 leading-relaxed p-5 font-medium shadow-inner"
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       required
                     />
                   </div>
 
-                  {/* Specialized Fields (Keeping original site reporting logic) */}
-                  <div className="pt-4 border-t border-slate-100 mt-2 space-y-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Project Details (Optional)</p>
+                  <div className="pt-6 border-t border-slate-100 space-y-6">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Contextual intelligence (Optional)</p>
                     
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-[10px] font-bold text-slate-500 uppercase">Target Site</Label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Related Site</Label>
                         <Select
                           onValueChange={(val) => setFormData({ ...formData, siteId: val === 'GENERAL' ? '' : val, category: val && val !== 'GENERAL' ? "PROJECT" : "GENERAL" })}
                           value={formData.siteId}
                         >
-                          <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">
-                            <SelectValue placeholder="Select site" />
+                          <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50 shadow-inner text-xs font-bold uppercase tracking-widest">
+                            <SelectValue placeholder="General Area" />
                           </SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                            <SelectItem value="GENERAL">None (General)</SelectItem>
+                          <SelectContent className="rounded-2xl border-slate-100 shadow-2xl">
+                            <SelectItem value="GENERAL">General/None</SelectItem>
                             {allSites.map((s) => (
                               <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-[10px] font-bold text-slate-500 uppercase">Issue Category</Label>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Intelligence Category</Label>
                         <Select
                           onValueChange={(val) => setFormData({ ...formData, issueType: val as any })}
                           value={formData.issueType}
                         >
-                          <SelectTrigger className="h-9 rounded-lg border-slate-200 text-xs">
-                            <SelectValue placeholder="Select type" />
+                          <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50 shadow-inner text-xs font-bold uppercase tracking-widest">
+                            <SelectValue placeholder="Other Issues" />
                           </SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                            {ISSUE_TYPES.map((type) => (
+                          <SelectContent className="rounded-2xl border-slate-100 shadow-2xl">
+                            {ISSUE_TYPES_LIST.map((type) => (
                               <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                             ))}
                           </SelectContent>
@@ -576,8 +639,8 @@ export function ReportSite() {
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-bold text-slate-500 uppercase">Evidence Photo</Label>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Visual Evidence</Label>
                       <PhotoInput
                         value={formData.photoUrl}
                         onChange={(url) => setFormData({ ...formData, photoUrl: url })}
@@ -585,20 +648,19 @@ export function ReportSite() {
                     </div>
                   </div>
 
-                  {/* Submit */}
                   <Button
                     type="submit"
                     disabled={loading || !formData.subject || !formData.message}
-                    className="w-full h-14 rounded-2xl font-black text-sm uppercase tracking-widest transition-all bg-sky-600 hover:bg-sky-700 text-white shadow-xl shadow-sky-200 hover:shadow-sky-300 disabled:opacity-50"
+                    className="w-full h-16 rounded-2xl font-black text-sm uppercase tracking-[0.2em] transition-all bg-sky-600 hover:bg-sky-700 text-white shadow-2xl shadow-sky-200 hover:shadow-sky-400 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
                   >
                     {loading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Submitting…
+                      <span className="flex items-center gap-3">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        Transmitting Intelligence…
                       </span>
                     ) : (
-                      <span className="flex items-center gap-2">
-                        Send Feedback <ArrowRight className="w-4 h-4" />
+                      <span className="flex items-center gap-3">
+                        Submit Contribution <ArrowRight className="w-5 h-5" />
                       </span>
                     )}
                   </Button>
@@ -606,12 +668,12 @@ export function ReportSite() {
               </CardContent>
             </Card>
 
-            <div className="mt-4 text-center">
+            <div className="mt-8 text-center">
               <button 
                 onClick={() => navigate(-1)}
-                className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-sky-600 transition-colors flex items-center gap-2 mx-auto"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hover:text-sky-600 transition-all flex items-center gap-3 mx-auto group"
               >
-                <ArrowLeft className="w-3 h-3" /> Back to Previous Page
+                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Intelligence Dashboard
               </button>
             </div>
           </div>
@@ -621,4 +683,3 @@ export function ReportSite() {
     </div>
   );
 }
-

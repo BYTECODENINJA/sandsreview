@@ -54,12 +54,18 @@ export const addFeedback = asyncHandler(async (req: AuthRequest, res: Response) 
     return sendError(res, HttpStatus.UNAUTHORIZED, 'Not authenticated');
   }
 
+  let photoUrl = undefined;
+  if (req.file) {
+    photoUrl = await saveUploadedFile(req.file, 'reports');
+  }
+
   const feedback = await reportService.addFeedback(
     req.params.id,
     req.userId,
     req.userName || 'Anonymous',
     req.userRole,
-    result.data.message
+    result.data.message,
+    photoUrl
   );
 
   return sendSuccess(res, feedback, HttpStatus.CREATED);

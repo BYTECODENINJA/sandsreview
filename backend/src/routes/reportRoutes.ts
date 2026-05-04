@@ -15,7 +15,7 @@ router.post('/', upload.single('photo'), reportController.createReport);
 router.patch('/:id/status', authMiddleware, requireAdmin, reportController.updateReportStatus);
 
 // Staff only (admin/warden)
-router.post('/:id/feedback', authMiddleware, requireStaff, reportController.addFeedback);
+router.post('/:id/feedback', authMiddleware, upload.single('photo'), reportController.addFeedback);
 
 // Admin only
 router.delete('/:id', authMiddleware, requireAdmin, reportController.deleteReport);

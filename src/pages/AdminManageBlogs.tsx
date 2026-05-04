@@ -38,7 +38,9 @@ import {
   AlignLeft,
 } from "lucide-react";
 import { useAdmin } from "@/lib/useAdmin";
+import { BlogPost } from "@/types";
 import ApiClient from "@/lib/apiClient";
+import { toast } from "sonner";
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */
 
@@ -67,9 +69,24 @@ const EMPTY_FORM: ArticleForm = {
 export function AdminManageBlogs() {
   const { blogs, addBlog, updateBlog, deleteBlog } = useAdmin();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingBlog, setEditingBlog] = useState<BlogPost | null>(null);
   const [form, setForm] = useState<ArticleForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleEdit = (blog: BlogPost) => {
+    setEditingBlog(blog);
+    setForm({
+      title: blog.title,
+      excerpt: blog.excerpt,
+      content: blog.content,
+      authorName: blog.authorName || "",
+      imageFile: null,
+      imagePreview: blog.imageUrl ? ApiClient.getAssetUrl(blog.imageUrl) : "",
+      status: blog.status,
+    });
+    setIsAddOpen(true);
+  };
 
   const togglePublish = (id: string) => {
     const blog = blogs.find((b) => b.id === id);
@@ -99,23 +116,32 @@ export function AdminManageBlogs() {
   /* ── submit ──────────────────────────────────────────────────────────── */
   const handleSubmit = async (publish: boolean) => {
     if (!form.title.trim() || !form.excerpt.trim() || !form.content.trim()) {
+      toast.error("Please fill in all required fields (Title, Excerpt, and Body)");
       return;
     }
     setSaving(true);
     try {
-      await addBlog(
-        {
-          title: form.title.trim(),
-          excerpt: form.excerpt.trim(),
-          content: form.content.trim(),
-          authorName: form.authorName.trim() || "Admin",
-          status: publish ? "PUBLISHED" : "DRAFT",
-          imageUrl: "",
-          slug: "",
-        },
-        form.imageFile,
-      );
+      const blogData: any = {
+        title: form.title.trim(),
+        excerpt: form.excerpt.trim(),
+        content: form.content.trim(),
+        authorName: form.authorName.trim() || "Admin",
+        status: publish ? ("PUBLISHED" as const) : ("DRAFT" as const),
+      };
+
+      // If we are editing and NOT uploading a new image, keep the old one URL in the JSON body
+      // If we ARE uploading a new image, the backend will handle the URL update from req.file
+      if (editingBlog && !form.imageFile) {
+        blogData.imageUrl = form.imagePreview ? editingBlog.imageUrl : "";
+      }
+
+      if (editingBlog) {
+        await updateBlog(editingBlog.id, blogData, form.imageFile);
+      } else {
+        await addBlog(blogData, form.imageFile);
+      }
       setForm(EMPTY_FORM);
+      setEditingBlog(null);
       setIsAddOpen(false);
     } finally {
       setSaving(false);
@@ -133,21 +159,28 @@ export function AdminManageBlogs() {
           open={isAddOpen}
           onOpenChange={(o) => {
             setIsAddOpen(o);
-            if (!o) setForm(EMPTY_FORM);
+            if (!o) {
+              setForm(EMPTY_FORM);
+              setEditingBlog(null);
+            }
           }}
         >
           <DialogTrigger asChild>
-            <Button className="rounded-xl shadow-primary/20 shadow-lg flex gap-2 h-11 px-6">
+            <Button 
+              onClick={() => setIsAddOpen(true)}
+              className="rounded-xl shadow-primary/20 shadow-lg flex gap-2 h-11 px-6"
+            >
               <Plus className="w-4 h-4" /> Compose Article
             </Button>
           </DialogTrigger>
 
           {/* ── compose dialog ── */}
-          <DialogContent className="max-w-3xl rounded-3xl max-h-[92vh] overflow-y-auto p-0">
+          <DialogContent className="max-w-3xl sm:max-w-3xl rounded-3xl max-h-[92vh] overflow-y-auto p-0">
             <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-slate-100 px-8 py-5 rounded-t-3xl">
               <DialogHeader>
                 <DialogTitle className="text-2xl font-black flex items-center gap-2">
-                  <BookOpen className="w-6 h-6 text-primary" /> Compose Article
+                  <BookOpen className="w-6 h-6 text-primary" />{" "}
+                  {editingBlog ? "Edit Article" : "Compose Article"}
                 </DialogTitle>
               </DialogHeader>
             </div>
@@ -402,6 +435,7 @@ export function AdminManageBlogs() {
                           variant="ghost"
                           size="sm"
                           className="rounded-xl h-8 text-slate-600 hover:bg-slate-100"
+                          onClick={() => handleEdit(blog)}
                         >
                           <Edit className="w-4 h-4" />
                         </Button>

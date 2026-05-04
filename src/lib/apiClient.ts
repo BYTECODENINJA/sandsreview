@@ -1,4 +1,3 @@
-import { toast } from 'sonner';
 import { BlogPost, ContactSubmission, Report, SandSite, UserProfile } from '@/types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
@@ -73,7 +72,6 @@ export class ApiClient {
           const success = await this.refreshPromise;
           if (success) {
             // Retry with the new token
-            const retryHeaders = getHeaders();
             return this.request<T>(method, path, body, isFormData);
           }
         } else {
@@ -171,7 +169,9 @@ export class ApiClient {
     if (photoFile) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value as any);
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
       });
       formData.append('photo', photoFile);
       return this.post('/sites', formData, true);
@@ -183,7 +183,9 @@ export class ApiClient {
     if (photoFile) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value as any);
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
       });
       formData.append('photo', photoFile);
       return this.patch(`/sites/${id}`, formData, true);
@@ -208,7 +210,9 @@ export class ApiClient {
     if (photoFile) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value as any);
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
       });
       formData.append('photo', photoFile);
       return this.post('/reports', formData, true);
@@ -220,7 +224,13 @@ export class ApiClient {
     return this.patch(`/reports/${id}/status`, { status });
   }
 
-  static async addFeedback(reportId: string, message: string) {
+  static async addFeedback(reportId: string, message: string, photoFile?: File) {
+    if (photoFile) {
+      const formData = new FormData();
+      formData.append('message', message);
+      formData.append('photo', photoFile);
+      return this.post(`/reports/${reportId}/feedback`, formData, true);
+    }
     return this.post(`/reports/${reportId}/feedback`, { message });
   }
 
@@ -242,7 +252,9 @@ export class ApiClient {
     if (imageFile) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value as any);
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
       });
       formData.append('image', imageFile);
       return this.post('/blogs', formData, true);
@@ -254,7 +266,9 @@ export class ApiClient {
     if (imageFile) {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value as any);
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
       });
       formData.append('image', imageFile);
       return this.patch(`/blogs/${id}`, formData, true);

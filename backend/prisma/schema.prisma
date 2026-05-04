@@ -35,7 +35,7 @@ model Session {
   refreshToken String   @db.VarChar(500)
   expiresAt    DateTime
   createdAt    DateTime @default(now())
-  user         User     @relation(fields: [userId], references: [id])
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -96,6 +96,7 @@ model Feedback {
   authorName String   @db.VarChar(100)
   authorRole String   @db.VarChar(50)
   message   String   @db.Text
+  photoUrl  String?  @db.Text
   createdAt DateTime @default(now())
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   report    Report   @relation(fields: [reportId], references: [id])
@@ -111,6 +112,7 @@ model Blog {
   content     String    @db.LongText
   excerpt     String?   @db.Text
   imageUrl    String?   @db.Text
+  authorName  String    @db.VarChar(100) @default("Admin")
   status      String    @default("DRAFT") @db.VarChar(50)
   publishedAt DateTime?
   createdAt   DateTime  @default(now())

@@ -24,6 +24,7 @@ import {
   AdminDashboard,
   OfficerDashboard,
   Blog,
+  BlogDetail,
   Legal,
   Contact,
 } from "@/pages";
@@ -66,6 +67,7 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
               <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogDetail />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/sites/:id" element={<SiteDetails />} />
               <Route path="/report/:id?" element={<ReportSite />} />

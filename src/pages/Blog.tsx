@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import ApiClient from "@/lib/apiClient";
 import { BlogPost } from "@/types";
 import {
@@ -81,7 +82,7 @@ export function Blog() {
                     referrerPolicy="no-referrer"
                   />
                   <Badge className="absolute top-4 left-4 bg-secondary text-white border-none rounded-full px-4 py-1 font-black text-[10px] uppercase tracking-widest">
-                    {post.category}
+                    News
                   </Badge>
                 </div>
                 <CardHeader className="pb-2">
@@ -91,11 +92,11 @@ export function Blog() {
                       {new Date(post.createdAt).toLocaleDateString()}
                     </span>
                     <span className="flex items-center gap-1">
-                      <User className="h-3 w-3" /> {post.authorName}
+                      <User className="h-3 w-3" /> {post.authorName || 'Admin'}
                     </span>
                   </div>
                   <CardTitle className="text-xl font-black tracking-tight leading-tight hover:text-primary transition-colors cursor-pointer">
-                    {post.title}
+                    <Link to={`/blog/${post.slug}`}>{post.title}</Link>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="flex-grow">
@@ -105,10 +106,13 @@ export function Blog() {
                 </CardContent>
                 <CardFooter className="pt-4 border-t border-slate-50">
                   <Button
+                    asChild
                     variant="ghost"
                     className="p-0 h-auto text-primary font-black uppercase tracking-widest text-[10px] hover:bg-transparent flex items-center gap-2"
                   >
-                    Read More <ArrowRight className="h-4 w-4" />
+                    <Link to={`/blog/${post.slug}`}>
+                      Read More <ArrowRight className="h-4 w-4" />
+                    </Link>
                   </Button>
                 </CardFooter>
               </Card>

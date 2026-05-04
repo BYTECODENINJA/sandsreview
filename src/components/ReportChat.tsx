@@ -1,171 +1,183 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Report, FeedbackResponse } from "@/types";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "@/lib/AuthContext";
 import ApiClient from "@/lib/apiClient";
-import { Send, Shield, Briefcase, User } from "lucide-react";
+import { Shield, MessageSquare, Loader2, Send, CheckCircle2, LayoutGrid, Camera, Upload, X, ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { motion } from "motion/react";
+import { Report } from "@/types";
 
 interface ReportChatProps {
   report: Report;
+  hideAvatars?: boolean;
 }
 
 export function ReportChat({ report }: ReportChatProps) {
   const { profile } = useAuth();
-  const [newMessage, setNewMessage] = useState("");
-  const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<any[]>([]);
-  const fetchFeedback = useCallback(async () => {
-    try {
-      const reportData = await ApiClient.getReport(report.id);
-      setFeedback(reportData.feedbacks || []); // Note: schema says 'feedbacks'
-    } catch (error) {
-      console.error("Failed to fetch feedback:", error);
-    }
-  }, [report.id]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [newMessage, setNewMessage] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchFeedback();
+    loadFeedback();
+  }, [report.id]);
 
-    const interval = setInterval(fetchFeedback, 10000); // 10s polling for chat
-    return () => clearInterval(interval);
-  }, [fetchFeedback]);
+  const loadFeedback = async () => {
+    try {
+      const data = await ApiClient.getReport(report.id);
+      setFeedback(data.feedbacks || []);
+    } catch (error) {
+      console.error("Failed to load feedback:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPhotoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setPhotoPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const clearPhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !newMessage.trim()) return;
+    if ((!newMessage.trim() && !photoFile) || sending) return;
 
     setSending(true);
     try {
-      await ApiClient.addFeedback(report.id, newMessage.trim());
+      await ApiClient.addFeedback(report.id, newMessage, photoFile || undefined);
       setNewMessage("");
-      toast.success("Response sent");
-
-      // Refresh feedback
-      const reportData = await ApiClient.getReport(report.id);
-      setFeedback(reportData.feedbacks || []);
+      clearPhoto();
+      await loadFeedback();
+      toast.success("Update posted");
     } catch (error) {
-      console.error("Failed to send feedback:", error);
-      toast.error("Failed to send response");
+      toast.error("Failed to post update");
     } finally {
       setSending(false);
     }
   };
 
-  const getRoleIcon = (role: string) => {
-    if (role === "admin") return <Shield className="h-3 w-3 text-primary" />;
-    if (role === "officer")
-      return <Briefcase className="h-3 w-3 text-accent" />;
-    return <User className="h-3 w-3 text-muted-foreground" />;
-  };
+  if (loading) return null;
 
   return (
-    <div className="flex flex-col h-full max-h-[600px] bg-slate-50 rounded-3xl overflow-hidden border shadow-inner">
-      <div className="p-4 border-b bg-white flex items-center justify-between">
-        <h3 className="font-black tracking-tighter uppercase text-sm">
-          Feedback History
-        </h3>
-        <div className="flex gap-2">
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            <Shield className="h-3 w-3" /> Admin
-          </div>
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            <Briefcase className="h-3 w-3" /> Officer
-          </div>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Minimalist Discussion List */}
+      <div className="space-y-6 pl-2 border-l-2 border-slate-50">
+        {feedback?.map((resp: any) => {
+          const isOfficial = resp.authorRole === 'admin' || resp.authorRole === 'officer';
 
-      <div className="flex-grow overflow-y-auto p-4 space-y-4">
-        {/* Original Report Message */}
-        <div className="flex gap-3 max-w-[85%]">
-          <Avatar className="h-8 w-8 border">
-            <AvatarFallback className="text-[10px]">
-              {report.userName[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold">{report.userName}</span>
-              <span className="text-[10px] text-muted-foreground">
-                {new Date(report.createdAt).toLocaleString()}
-              </span>
-            </div>
-            <div className="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border text-sm">
-              {report.message}
-            </div>
-          </div>
-        </div>
+          return (
+            <motion.div
+              key={resp.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="space-y-2 relative"
+            >
+              {/* Dot on the timeline */}
+              <div className={`absolute -left-[11px] top-1.5 w-4 h-4 rounded-full border-4 border-white shadow-sm ${
+                isOfficial ? "bg-green-500" : "bg-slate-200"
+              }`} />
 
-        {/* Responses */}
-        {feedback?.map((resp: any) => (
-          <div
-            key={resp.id}
-            className={`flex gap-3 max-w-[85%] ${resp.authorId === profile?.uid ? "ml-auto flex-row-reverse" : ""}`}
-          >
-            <Avatar
-              className={`h-8 w-8 border ${(resp.authorRole as string) !== "officer" && (resp.authorRole as string) !== "user" ? "ring-2 ring-primary/20" : ""}`}
-            >
-              <AvatarFallback className="text-[10px]">
-                {resp.authorName[0]}
-              </AvatarFallback>
-            </Avatar>
-            <div
-              className={`space-y-1 ${resp.authorId === profile?.uid ? "text-right" : ""}`}
-            >
-              <div
-                className={`flex items-center gap-2 ${resp.authorId === profile?.uid ? "flex-row-reverse" : ""}`}
-              >
-                <span className="text-xs font-bold flex items-center gap-1">
-                  {resp.authorName}
-                  {getRoleIcon(resp.authorRole)}
+              <div className="flex items-center gap-2">
+                <span className={`text-[10px] font-black uppercase tracking-widest ${
+                  isOfficial ? "text-green-600" : "text-slate-400"
+                }`}>
+                  {isOfficial ? "OFFICIAL UPDATE" : "PUBLIC INQUIRY"}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {new Date(resp.createdAt).toLocaleString()}
+                <span className="text-[8px] font-black text-slate-300 uppercase tracking-widest">
+                  • {resp.authorName} • {new Date(resp.createdAt).toLocaleDateString()}
                 </span>
               </div>
-              <div
-                className={`p-3 rounded-2xl shadow-sm border text-sm ${
-                  resp.authorId === profile?.uid
-                    ? "bg-primary text-slate-900 rounded-tr-none"
-                    : "bg-white rounded-tl-none"
-                }`}
-              >
-                {resp.message}
+              
+              <div className="space-y-3">
+                <p className={`text-sm leading-relaxed font-medium ${isOfficial ? "text-slate-700 italic" : "text-slate-500"}`}>
+                  {resp.message}
+                </p>
+
+                {resp.photoUrl && (
+                  <div className="rounded-xl overflow-hidden border border-slate-100 max-w-sm">
+                    <img 
+                      src={ApiClient.getAssetUrl(resp.photoUrl)}
+                      className="w-full h-32 object-cover" 
+                      alt="feedback"
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
-        ))}
+            </motion.div>
+          );
+        })}
       </div>
 
-      {profile ? (
-        <form
-          onSubmit={handleSendMessage}
-          className="p-4 bg-white border-t flex gap-2"
-        >
-          <Input
-            placeholder="Type your response..."
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            className="rounded-full bg-slate-50 border-none px-6"
-            disabled={sending}
-          />
-          <Button
-            type="submit"
-            size="icon"
-            className="rounded-full btn-sand bg-primary text-slate-900 shrink-0"
-            disabled={sending || !newMessage.trim()}
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </form>
-      ) : (
-        <div className="p-4 bg-slate-100 text-center text-xs font-bold text-muted-foreground uppercase tracking-widest">
-          Sign in to participate in the discussion
+      {/* Ultra-Minimalist Reply */}
+      <form onSubmit={handleSend} className="pt-4 border-t border-slate-50 space-y-4">
+        <div className="flex gap-4 items-start">
+          <div className="flex-grow space-y-2">
+            <textarea
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Contribute to this thread..."
+              className="w-full bg-slate-50/50 border-none rounded-xl p-4 text-xs focus:ring-1 focus:ring-sky-500/10 transition-all resize-none min-h-[60px]"
+            />
+            
+            <AnimatePresence>
+              {photoPreview && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="relative inline-block"
+                >
+                  <img src={photoPreview} className="h-12 w-12 object-cover rounded-lg border-2 border-white shadow-sm" />
+                  <button 
+                    type="button"
+                    onClick={clearPhoto}
+                    className="absolute -top-1 -right-1 bg-slate-900 text-white p-0.5 rounded-full"
+                  >
+                    <X className="w-2 h-2" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <input
+              type="file"
+              id="feedback-photo-mini"
+              className="hidden"
+              accept="image/*"
+              onChange={handleFileChange}
+            />
+            <label 
+              htmlFor="feedback-photo-mini"
+              className="p-3 bg-slate-50 rounded-xl text-slate-400 hover:text-sky-600 transition-colors cursor-pointer border border-slate-100"
+            >
+              <ImageIcon className="w-4 h-4" />
+            </label>
+            <Button
+              type="submit"
+              disabled={(!newMessage.trim() && !photoFile) || sending}
+              className="rounded-xl w-10 h-10 p-0 bg-slate-900 hover:bg-sky-600 text-white transition-all shadow-lg"
+            >
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </Button>
+          </div>
         </div>
-      )}
+      </form>
     </div>
   );
 }

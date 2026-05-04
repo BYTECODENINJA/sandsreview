@@ -269,30 +269,28 @@ export function AdminManageSites() {
           </DialogTrigger>
 
           {/* ── register dialog ── */}
-          <DialogContent className="max-w-[80vw] w-[80vw] h-[80vh] max-h-[80vh] overflow-hidden flex flex-col rounded-3xl p-0">
+          <DialogContent className="!max-w-[98vw] !w-[98vw] !h-[96vh] !max-h-[96vh] overflow-hidden flex flex-col rounded-[2.5rem] p-0 border-none shadow-2xl bg-white !fixed !top-1/2 !left-1/2 !-translate-x-1/2 !-translate-y-1/2">
             {/* sticky header */}
-            <div className="flex items-center gap-4 px-8 py-5 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+            <div className="flex items-center gap-6 px-12 py-8 border-b border-slate-100 shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsAddOpen(false)}
-                className="rounded-full hover:bg-slate-100"
+                className="rounded-full hover:bg-slate-100 h-12 w-12"
               >
-                <ArrowLeft className="w-5 h-5 text-slate-600" />
+                <ArrowLeft className="w-6 h-6 text-slate-600" />
               </Button>
               <DialogHeader className="flex-1 text-left">
-                <DialogTitle className="text-2xl font-black flex items-center gap-2">
-                  <MapPin className="w-6 h-6 text-primary" /> Register New Sandsite
+                <DialogTitle className="text-3xl font-black flex items-center gap-4 tracking-tighter uppercase">
+                  <MapPin className="w-8 h-8 text-primary" /> Register New Sandsite
                 </DialogTitle>
               </DialogHeader>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-8 py-6">
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-
-              {/* ── LEFT column ── */}
-              <div className="space-y-6">
+            <div className="flex-1 overflow-y-auto px-16 py-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
+                {/* ── LEFT column ── */}
+                <div className="lg:col-span-5 space-y-12">
 
                 {/* Site Name */}
                 <div className="space-y-2">
@@ -321,25 +319,42 @@ export function AdminManageSites() {
                 </div>
 
                 {/* Location selectors */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {[
-                    { label: "County", value: form.county, options: counties, disabled: false, onChange: (v: string) => setForm(f => ({ ...f, county: v })) },
-                    { label: "Constituency", value: form.constituency, options: constituencies, disabled: !form.county, onChange: (v: string) => setForm(f => ({ ...f, constituency: v })) },
-                    { label: "Ward", value: form.ward, options: wards, disabled: !form.constituency, onChange: (v: string) => setForm(f => ({ ...f, ward: v })) },
-                  ].map(({ label, value, options, disabled, onChange }) => (
-                    <div key={label} className="space-y-2">
-                      <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">{label}</Label>
-                      <select
-                        className="flex h-12 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background disabled:opacity-50"
-                        value={value}
-                        disabled={disabled}
-                        onChange={e => onChange(e.target.value)}
-                      >
-                        <option value="">Select…</option>
-                        {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                      </select>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">County</Label>
+                    <select
+                      className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none"
+                      value={form.county}
+                      onChange={e => setForm(f => ({ ...f, county: e.target.value }))}
+                    >
+                      <option value="">Select County</option>
+                      {counties.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Constituency</Label>
+                    <select
+                      className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none disabled:opacity-30"
+                      value={form.constituency}
+                      disabled={!form.county}
+                      onChange={e => setForm(f => ({ ...f, constituency: e.target.value }))}
+                    >
+                      <option value="">Select Constituency</option>
+                      {constituencies.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2 space-y-2">
+                    <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Ward</Label>
+                    <select
+                      className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none disabled:opacity-30"
+                      value={form.ward}
+                      disabled={!form.constituency}
+                      onChange={e => setForm(f => ({ ...f, ward: e.target.value }))}
+                    >
+                      <option value="">Select Ward</option>
+                      {wards.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                    </select>
+                  </div>
                 </div>
 
                 {/* Form fields grid */}
@@ -428,7 +443,7 @@ export function AdminManageSites() {
               </div>
 
               {/* ── RIGHT column – Map ── */}
-              <div className="space-y-3">
+              <div className="md:col-span-7 space-y-6">
                 <Label className="flex items-center gap-2 text-sm font-semibold text-slate-600 uppercase tracking-wide">
                   <MapIcon className="w-5 h-5 text-primary" /> Pin Site Location
                 </Label>
@@ -493,25 +508,25 @@ export function AdminManageSites() {
 
         {/* ── edit dialog ── */}
         <Dialog open={isEditOpen} onOpenChange={(o) => { setIsEditOpen(o); if (!o) { setForm(EMPTY_FORM); setEditingSiteId(null); } }}>
-          <DialogContent className="max-w-[80vw] w-[80vw] h-[80vh] max-h-[80vh] overflow-hidden flex flex-col rounded-3xl p-0">
+          <DialogContent className="!max-w-[98vw] !w-[98vw] !h-[96vh] !max-h-[96vh] overflow-hidden flex flex-col rounded-[2.5rem] p-0 border-none shadow-2xl bg-white !fixed !top-1/2 !left-1/2 !-translate-x-1/2 !-translate-y-1/2">
             {/* sticky header */}
-            <div className="flex items-center gap-4 px-8 py-5 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
+            <div className="flex items-center gap-6 px-12 py-8 border-b border-slate-100 shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsEditOpen(false)}
-                className="rounded-full hover:bg-slate-100"
+                className="rounded-full hover:bg-slate-100 h-12 w-12"
               >
-                <ArrowLeft className="w-5 h-5 text-slate-600" />
+                <ArrowLeft className="w-6 h-6 text-slate-600" />
               </Button>
               <DialogHeader className="flex-1 text-left">
-                <DialogTitle className="text-2xl font-black flex items-center gap-2">
-                  <MapPin className="w-6 h-6 text-primary" /> Edit Sandsite
+                <DialogTitle className="text-3xl font-black flex items-center gap-4 tracking-tighter uppercase">
+                  <MapPin className="w-8 h-8 text-primary" /> Edit Sandsite
                 </DialogTitle>
               </DialogHeader>
               <Button
                 variant="ghost"
-                className="text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl gap-2 font-semibold"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl gap-3 font-bold uppercase tracking-widest text-xs px-6 h-12"
                 onClick={() => {
                   const site = sites.find(s => s.id === editingSiteId);
                   if (site) {
@@ -519,15 +534,14 @@ export function AdminManageSites() {
                   }
                 }}
               >
-                <Trash2 className="w-4 h-4" /> Delete Site
+                <Trash2 className="w-5 h-5" /> Delete Site
               </Button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-8 py-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-
+            <div className="flex-1 overflow-y-auto px-16 py-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
                 {/* ── LEFT column ── */}
-                <div className="space-y-6">
+                <div className="lg:col-span-5 space-y-12">
 
                   {/* Site Name */}
                   <div className="space-y-2">
@@ -556,25 +570,42 @@ export function AdminManageSites() {
                   </div>
 
                   {/* Location selectors */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      { label: "County", value: form.county, options: counties, disabled: false, onChange: (v: string) => setForm(f => ({ ...f, county: v })) },
-                      { label: "Constituency", value: form.constituency, options: constituencies, disabled: !form.county, onChange: (v: string) => setForm(f => ({ ...f, constituency: v })) },
-                      { label: "Ward", value: form.ward, options: wards, disabled: !form.constituency, onChange: (v: string) => setForm(f => ({ ...f, ward: v })) },
-                    ].map(({ label, value, options, disabled, onChange }) => (
-                      <div key={label} className="space-y-2">
-                        <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide text-xs">{label}</Label>
-                        <select
-                          className="flex h-12 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background disabled:opacity-50"
-                          value={value}
-                          disabled={disabled}
-                          onChange={e => onChange(e.target.value)}
-                        >
-                          <option value="">Select…</option>
-                          {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                        </select>
-                      </div>
-                    ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">County</Label>
+                      <select
+                        className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none"
+                        value={form.county}
+                        onChange={e => setForm(f => ({ ...f, county: e.target.value }))}
+                      >
+                        <option value="">Select County</option>
+                        {counties.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Constituency</Label>
+                      <select
+                        className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none disabled:opacity-30"
+                        value={form.constituency}
+                        disabled={!form.county}
+                        onChange={e => setForm(f => ({ ...f, constituency: e.target.value }))}
+                      >
+                        <option value="">Select Constituency</option>
+                        {constituencies.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2 space-y-2">
+                      <Label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Ward</Label>
+                      <select
+                        className="flex h-13 w-full rounded-2xl border-2 border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold focus:border-primary/50 focus:ring-0 transition-all outline-none disabled:opacity-30"
+                        value={form.ward}
+                        disabled={!form.constituency}
+                        onChange={e => setForm(f => ({ ...f, ward: e.target.value }))}
+                      >
+                        <option value="">Select Ward</option>
+                        {wards.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                      </select>
+                    </div>
                   </div>
 
                   {/* Form fields grid */}
@@ -663,7 +694,7 @@ export function AdminManageSites() {
                 </div>
 
                 {/* ── RIGHT column – Map ── */}
-                <div className="space-y-3">
+                <div className="md:col-span-7 space-y-6">
                   <Label className="flex items-center gap-2 text-sm font-semibold text-slate-600 uppercase tracking-wide">
                     <MapIcon className="w-5 h-5 text-primary" /> Pin Site Location
                   </Label>

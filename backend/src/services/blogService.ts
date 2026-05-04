@@ -44,14 +44,18 @@ export class BlogService {
       throw new AppError(HttpStatus.CONFLICT, 'Blog with similar title already exists');
     }
 
+    const status = (data.status as 'DRAFT' | 'PUBLISHED') || 'DRAFT';
+
     return prisma.blog.create({
       data: {
         title: data.title,
         excerpt: data.excerpt,
         content: data.content,
         imageUrl: data.imageUrl,
+        authorName: data.authorName || 'Admin',
         slug,
-        status: (data.status as 'DRAFT' | 'PUBLISHED') || 'DRAFT',
+        status,
+        publishedAt: status === 'PUBLISHED' ? new Date() : null,
       },
     });
   }
@@ -78,6 +82,11 @@ export class BlogService {
       if (existingSlug && existingSlug.id !== id) {
         throw new AppError(HttpStatus.CONFLICT, 'Blog with similar title already exists');
       }
+    }
+
+    // Handle publishing date
+    if (data.status === 'PUBLISHED' && blog.status !== 'PUBLISHED') {
+      updateData.publishedAt = new Date();
     }
 
     return prisma.blog.update({ where: { id }, data: updateData });
