@@ -13,6 +13,8 @@ model User {
   passwordHash     String     @db.VarChar(255)
   name             String     @db.VarChar(100)
   role             UserRole
+  avatarUrl        String?    @db.Text
+  isActive         Boolean    @default(true)
   assignedSiteId   String?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
@@ -43,15 +45,18 @@ model Site {
   id                String   @id @default(cuid())
   name              String   @db.VarChar(255)
   location          String   @db.VarChar(500)
-  status            String   @db.VarChar(50)
+  status            String   @default("ACTIVE") @db.VarChar(50)
   condition         String   @db.VarChar(50)
   description       String?  @db.Text
   photoUrl          String?  @db.Text
+  lat               Float?
+  lng               Float?
+  dateOpened        DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   assignedOfficerId String?
   reports           Report[]
-  assignedOfficer   User?    @relation("SiteOfficer", fields: [assignedOfficerId], references: [id])
+  assignedOfficer   User?    @relation("SiteOfficer", fields: [assignedOfficerId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([condition])
@@ -60,9 +65,9 @@ model Site {
 
 model Report {
   id          String     @id @default(cuid())
-  userId      String
+  userId      String?
   userName    String     @db.VarChar(100)
-  siteId      String
+  siteId      String?
   siteName    String     @db.VarChar(255)
   issueType   String     @db.VarChar(100)
   description String     @db.Text
@@ -75,9 +80,9 @@ model Report {
   category    String?    @default("GENERAL") @db.VarChar(50)
   phone       String?    @db.VarChar(50)
   subject     String     @default("General Feedback") @db.VarChar(255)
-  feedback    Feedback[]
-  site        Site       @relation(fields: [siteId], references: [id])
-  user        User       @relation(fields: [userId], references: [id])
+  feedbacks   Feedback[]
+  site        Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([siteId])
@@ -87,10 +92,12 @@ model Report {
 model Feedback {
   id        String   @id @default(cuid())
   reportId  String
-  authorId  String
+  authorId  String?
+  authorName String   @db.VarChar(100)
+  authorRole String   @db.VarChar(50)
   message   String   @db.Text
   createdAt DateTime @default(now())
-  author    User     @relation(fields: [authorId], references: [id])
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   report    Report   @relation(fields: [reportId], references: [id])
 
   @@index([reportId])
@@ -115,8 +122,11 @@ model Blog {
 
 model Contact {
   id        String   @id @default(cuid())
-  name      String   @db.VarChar(255)
+  firstName String   @db.VarChar(100)
+  lastName  String   @db.VarChar(100)
   email     String   @db.VarChar(255)
+  phone     String?  @db.VarChar(50)
+  subject   String   @db.VarChar(255)
   message   String   @db.Text
   status    String   @default("NEW") @db.VarChar(50)
   createdAt DateTime @default(now())

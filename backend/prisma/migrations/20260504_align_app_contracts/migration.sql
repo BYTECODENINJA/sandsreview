@@ -1,0 +1,41 @@
+-- Align database tables with the API/frontend contract.
+
+ALTER TABLE `User`
+  ADD COLUMN `avatarUrl` TEXT NULL,
+  ADD COLUMN `isActive` BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE `Site`
+  MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
+  ADD COLUMN `lat` DOUBLE NULL,
+  ADD COLUMN `lng` DOUBLE NULL,
+  ADD COLUMN `dateOpened` DATETIME(3) NULL;
+
+ALTER TABLE `Feedback`
+  ADD COLUMN `authorName` VARCHAR(100) NOT NULL DEFAULT 'Staff',
+  ADD COLUMN `authorRole` VARCHAR(50) NOT NULL DEFAULT 'officer';
+
+ALTER TABLE `Report` DROP FOREIGN KEY `Report_userId_fkey`;
+ALTER TABLE `Report` DROP FOREIGN KEY `Report_siteId_fkey`;
+
+ALTER TABLE `Report`
+  MODIFY COLUMN `userId` VARCHAR(191) NULL,
+  MODIFY COLUMN `siteId` VARCHAR(191) NULL;
+
+ALTER TABLE `Report` ADD CONSTRAINT `Report_userId_fkey`
+  FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `Report` ADD CONSTRAINT `Report_siteId_fkey`
+  FOREIGN KEY (`siteId`) REFERENCES `Site`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `Contact`
+  ADD COLUMN `firstName` VARCHAR(100) NOT NULL DEFAULT '',
+  ADD COLUMN `lastName` VARCHAR(100) NOT NULL DEFAULT '',
+  ADD COLUMN `phone` VARCHAR(50) NULL,
+  ADD COLUMN `subject` VARCHAR(255) NOT NULL DEFAULT 'General Inquiry';
+
+UPDATE `Contact`
+SET `firstName` = `name`
+WHERE `firstName` = '';
+
+ALTER TABLE `Contact`
+  DROP COLUMN `name`;

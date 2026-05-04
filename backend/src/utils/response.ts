@@ -33,7 +33,7 @@ export interface ApiResponse<T = any> {
 export function sendSuccess<T>(
   res: Response,
   data: T,
-  statusCode = HttpStatus.OK
+  statusCode: number = HttpStatus.OK
 ): Response {
   return res.status(statusCode).json({
     success: true,

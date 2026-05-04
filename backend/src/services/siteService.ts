@@ -58,26 +58,43 @@ export class SiteService {
       }
     }
 
-    return prisma.site.create({
-      data: {
-        name: data.name,
-        location: data.location,
-        condition: data.condition,
-        description: data.description,
-        photoUrl: data.photoUrl,
-        assignedOfficerId: data.assignedOfficerId,
-      },
-      include: {
-        assignedOfficer: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            role: true,
+    return prisma.$transaction(async (tx) => {
+      const site = await tx.site.create({
+        data: {
+          name: data.name,
+          location: data.location,
+          status: data.status,
+          condition: data.condition,
+          description: data.description,
+          photoUrl: data.photoUrl,
+          lat: data.lat,
+          lng: data.lng,
+          dateOpened: data.dateOpened,
+          ...(data.assignedOfficerId
+            ? { assignedOfficer: { connect: { id: data.assignedOfficerId } } }
+            : {}),
+        },
+        include: {
+          assignedOfficer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              role: true,
+            },
           },
         },
-      },
+      });
+
+      if (data.assignedOfficerId) {
+        await tx.user.update({
+          where: { id: data.assignedOfficerId },
+          data: { assignedSiteId: site.id },
+        });
+      }
+
+      return site;
     });
   }
 
@@ -105,27 +122,55 @@ export class SiteService {
       await deleteUploadedFile(site.photoUrl);
     }
 
-    return prisma.site.update({
-      where: { id },
-      data: {
-        name: data.name,
-        location: data.location,
-        condition: data.condition,
-        description: data.description,
-        photoUrl: data.photoUrl,
-        assignedOfficerId: data.assignedOfficerId,
-      },
-      include: {
-        assignedOfficer: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            role: true,
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.site.update({
+        where: { id },
+        data: {
+          name: data.name,
+          location: data.location,
+          status: data.status,
+          condition: data.condition,
+          description: data.description,
+          photoUrl: data.photoUrl,
+          lat: data.lat,
+          lng: data.lng,
+          dateOpened: data.dateOpened,
+          ...(data.assignedOfficerId !== undefined
+            ? data.assignedOfficerId
+              ? { assignedOfficer: { connect: { id: data.assignedOfficerId } } }
+              : { assignedOfficer: { disconnect: true } }
+            : {}),
+        },
+        include: {
+          assignedOfficer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              role: true,
+            },
           },
         },
-      },
+      });
+
+      if (data.assignedOfficerId !== undefined) {
+        if (site.assignedOfficerId && site.assignedOfficerId !== data.assignedOfficerId) {
+          await tx.user.update({
+            where: { id: site.assignedOfficerId },
+            data: { assignedSiteId: null },
+          });
+        }
+
+        if (data.assignedOfficerId) {
+          await tx.user.update({
+            where: { id: data.assignedOfficerId },
+            data: { assignedSiteId: id },
+          });
+        }
+      }
+
+      return updated;
     });
   }
 

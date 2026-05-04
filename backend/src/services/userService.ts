@@ -82,20 +82,37 @@ export class UserService {
       throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
     }
 
-    const updated = await prisma.user.update({
-      where: { id },
-      data,
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        phone: true,
-        assignedLocation: true,
-        avatarUrl: true,
-        assignedSiteId: true,
-        createdAt: true,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      if (Object.prototype.hasOwnProperty.call(data, 'assignedSiteId')) {
+        await tx.site.updateMany({
+          where: { assignedOfficerId: id },
+          data: { assignedOfficerId: null },
+        });
+
+        if (data.assignedSiteId) {
+          await tx.site.update({
+            where: { id: data.assignedSiteId },
+            data: { assignedOfficerId: id },
+          });
+        }
+      }
+
+      return tx.user.update({
+        where: { id },
+        data,
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          phone: true,
+          assignedLocation: true,
+          avatarUrl: true,
+          assignedSiteId: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
     });
 
     return updated;
@@ -107,7 +124,22 @@ export class UserService {
       throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
     }
 
-    await prisma.user.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.site.updateMany({
+        where: { assignedOfficerId: id },
+        data: { assignedOfficerId: null },
+      });
+      await tx.report.updateMany({
+        where: { userId: id },
+        data: { userId: null },
+      });
+      await tx.feedback.updateMany({
+        where: { authorId: id },
+        data: { authorId: null },
+      });
+      await tx.session.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+    });
   }
 }
 

@@ -6,6 +6,13 @@ import { CreateReportInput, AddFeedbackInput } from '../utils/validators.js';
 const prisma = new PrismaClient();
 
 export class ReportService {
+  private toApiReport(report: any) {
+    return {
+      ...report,
+      message: report.description,
+    };
+  }
+
   async listReports(userId?: string, role?: string) {
     const where: any = {};
 
@@ -14,11 +21,12 @@ export class ReportService {
       // where.userId = userId; // Optional: restrict to assigned site?
     }
 
-    return prisma.report.findMany({
+    const reports = await prisma.report.findMany({
       where,
       include: { feedbacks: { orderBy: { createdAt: 'desc' } } },
       orderBy: { createdAt: 'desc' },
     });
+    return reports.map((report) => this.toApiReport(report));
   }
 
   async getReport(id: string) {
@@ -31,16 +39,27 @@ export class ReportService {
       throw new AppError(HttpStatus.NOT_FOUND, 'Report not found');
     }
 
-    return report;
+    return this.toApiReport(report);
   }
 
   async createReport(data: CreateReportInput & { userId?: string | null; photoUrl?: string }) {
-    return prisma.report.create({
+    const report = await prisma.report.create({
       data: {
-        ...data,
+        userName: data.userName,
+        phone: data.phone,
+        subject: data.subject,
+        category: data.category,
+        siteName: data.siteName,
+        issueType: data.issueType,
+        description: data.message,
         severity: data.severity || 'MEDIUM', // Ensure severity has a default if not provided
-      }
+        photoUrl: data.photoUrl,
+        ...(data.userId ? { user: { connect: { id: data.userId } } } : {}),
+        ...(data.siteId ? { site: { connect: { id: data.siteId } } } : {}),
+      },
+      include: { feedbacks: true },
     });
+    return this.toApiReport(report);
   }
 
   async updateReportStatus(id: string, status: string) {
@@ -49,11 +68,12 @@ export class ReportService {
       throw new AppError(HttpStatus.NOT_FOUND, 'Report not found');
     }
 
-    return prisma.report.update({
+    const updated = await prisma.report.update({
       where: { id },
       data: { status },
       include: { feedbacks: true },
     });
+    return this.toApiReport(updated);
   }
 
   async addFeedback(reportId: string, authorId: string, authorName: string, authorRole: string, message: string) {

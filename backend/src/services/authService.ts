@@ -39,17 +39,28 @@ export class AuthService {
     // Hash password
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Create officer user
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        name,
-        role: 'officer',
-        phone,
-        assignedLocation,
-        assignedSiteId,
-      },
+    // Create officer user and link the assigned site in one transaction.
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          name,
+          role: 'officer',
+          phone,
+          assignedLocation,
+          assignedSiteId,
+        },
+      });
+
+      if (assignedSiteId) {
+        await tx.site.update({
+          where: { id: assignedSiteId },
+          data: { assignedOfficerId: created.id },
+        });
+      }
+
+      return created;
     });
 
     return {

@@ -46,7 +46,10 @@ export class BlogService {
 
     return prisma.blog.create({
       data: {
-        ...data,
+        title: data.title,
+        excerpt: data.excerpt,
+        content: data.content,
+        imageUrl: data.imageUrl,
         slug,
         status: (data.status as 'DRAFT' | 'PUBLISHED') || 'DRAFT',
       },
