@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "motion/react";
-import { MoreHorizontal, Plus, MapPin, Map as MapIcon, Image as ImageIcon, Calendar, User, Upload, X, ArrowLeft, Trash2 } from "lucide-react";
+import { MoreHorizontal, Plus, MapPin, Map as MapIcon, Image as ImageIcon, Calendar, User, Upload, X, ArrowLeft, Trash2, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ReactMapGl, { Marker, NavigationControl } from "react-map-gl/mapbox";
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useAdmin } from "@/lib/useAdmin";
+import ApiClient from "@/lib/apiClient";
 import { locationApi, County, Constituency, Ward } from "@/lib/locationApi";
 import { SiteCondition } from "@/types";
 
@@ -27,7 +28,7 @@ interface SiteForm {
   constituency: string;
   ward: string;
   dateOpened: string;
-  officerName: string;
+  assignedOfficerId: string;
   imageFile: File | null;
   imagePreview: string;
   lat: number;
@@ -42,7 +43,7 @@ const EMPTY_FORM: SiteForm = {
   constituency: "",
   ward: "",
   dateOpened: new Date().toISOString().split("T")[0],
-  officerName: "",
+  assignedOfficerId: "",
   imageFile: null,
   imagePreview: "",
   lat: -1.8,
@@ -51,8 +52,89 @@ const EMPTY_FORM: SiteForm = {
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 
+function SearchableOfficerSelect({
+  officers,
+  value,
+  onChange,
+}: {
+  officers: any[];
+  value: string;
+  onChange: (officerId: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const selectedOfficer = officers.find((officer: any) => officer.uid === value || officer.id === value);
+  const filteredOfficers = officers.filter((officer: any) =>
+    `${officer.name} ${officer.email} ${officer.phone || ""}`.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-left text-sm"
+      >
+        {selectedOfficer ? (
+          <span className="font-semibold text-slate-700">{selectedOfficer.name}</span>
+        ) : (
+          <span className="text-slate-400">Search and assign officer</span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-2 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+          <div className="relative border-b border-slate-100">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search officers..."
+              className="h-11 rounded-none border-none pl-9 shadow-none focus-visible:ring-0"
+              autoFocus
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto p-1">
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+                setQuery("");
+              }}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-500 hover:bg-slate-50"
+            >
+              Unassigned
+            </button>
+            {filteredOfficers.map((officer: any) => (
+              <button
+                type="button"
+                key={officer.uid || officer.id}
+                onClick={() => {
+                  onChange(officer.uid || officer.id);
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50"
+              >
+                <div className="font-semibold text-slate-800">{officer.name}</div>
+                <div className="text-xs text-slate-400">{officer.email}</div>
+              </button>
+            ))}
+            {filteredOfficers.length === 0 && (
+              <div className="px-3 py-8 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
+                No officers found
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AdminManageSites() {
-  const { sites, loading, addSiteWithImage, updateSite, deleteSite } = useAdmin();
+  const { sites, users, loading, addSiteWithImage, updateSite, deleteSite } = useAdmin();
   const [filter, setFilter] = useState("all");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -63,6 +145,7 @@ export function AdminManageSites() {
   const [deleting, setDeleting] = useState(false);
 
   const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "";
+  const officers = users.filter((user: any) => user.role === "officer");
 
   /* ── location dropdowns ── */
   const [counties, setCounties] = useState<County[]>([]);
@@ -126,6 +209,8 @@ export function AdminManageSites() {
           photoUrl: "",
           lat: form.lat,
           lng: form.lng,
+          dateOpened: form.dateOpened,
+          assignedOfficerId: form.assignedOfficerId || undefined,
         } as any,
         form.imageFile
       );
@@ -149,6 +234,8 @@ export function AdminManageSites() {
           condition: form.condition,
           lat: form.lat,
           lng: form.lng,
+          dateOpened: form.dateOpened,
+          assignedOfficerId: form.assignedOfficerId || null,
         } as any,
         form.imageFile
       );
@@ -290,12 +377,10 @@ export function AdminManageSites() {
                       <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
                         <User className="w-3.5 h-3.5" /> Managing Officer
                       </Label>
-                      <Input
-                        id="site-officer"
-                        placeholder="Officer name or ID"
-                        value={form.officerName}
-                        onChange={e => setForm(f => ({ ...f, officerName: e.target.value }))}
-                        className="rounded-xl h-12 text-sm border-slate-200"
+                      <SearchableOfficerSelect
+                        officers={officers}
+                        value={form.assignedOfficerId}
+                        onChange={(officerId) => setForm(f => ({ ...f, assignedOfficerId: officerId }))}
                       />
                     </div>
                   </div>
@@ -527,12 +612,10 @@ export function AdminManageSites() {
                         <Label className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-1 text-xs">
                           <User className="w-3.5 h-3.5" /> Managing Officer
                         </Label>
-                        <Input
-                          id="edit-site-officer"
-                          placeholder="Officer name or ID"
-                          value={form.officerName}
-                          onChange={e => setForm(f => ({ ...f, officerName: e.target.value }))}
-                          className="rounded-xl h-12 text-sm border-slate-200"
+                        <SearchableOfficerSelect
+                          officers={officers}
+                          value={form.assignedOfficerId}
+                          onChange={(officerId) => setForm(f => ({ ...f, assignedOfficerId: officerId }))}
                         />
                       </div>
                     </div>
@@ -669,7 +752,7 @@ export function AdminManageSites() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4 text-slate-400" />
-                      <span className="text-sm">{(site as any).officerName || "Unassigned"}</span>
+                      <span className="text-sm">{site.assignedOfficer?.name || "Unassigned"}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">
@@ -701,9 +784,9 @@ export function AdminManageSites() {
                           constituency: "",
                           ward: "",
                           dateOpened: new Date(site.createdAt).toISOString().split("T")[0],
-                          officerName: (site as any).officerName || "",
+                          assignedOfficerId: site.assignedOfficerId || (site.assignedOfficer as any)?.id || "",
                           imageFile: null,
-                          imagePreview: site.photoUrl || "",
+                          imagePreview: ApiClient.getAssetUrl(site.photoUrl),
                           lat: site.lat || -1.8,
                           lng: site.lng || 37.625,
                         });

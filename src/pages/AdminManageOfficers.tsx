@@ -29,6 +29,7 @@ import {
   Key,
   Trash2,
   Plus,
+  Search,
 } from "lucide-react";
 import { useAdmin } from "@/lib/useAdmin";
 import { toast } from "sonner";
@@ -51,8 +52,96 @@ const EMPTY_FORM: OfficerFormData = {
   assignedSiteId: "",
 };
 
+function SearchableSiteSelect({
+  sites,
+  value,
+  onChange,
+  placeholder = "Search and assign a site",
+}: {
+  sites: any[];
+  value: string;
+  onChange: (siteId: string) => void | Promise<void>;
+  placeholder?: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const selectedSite = sites.find((site: any) => site.id === value);
+  const filteredSites = sites.filter((site: any) =>
+    `${site.name} ${site.location || ""}`.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-medium shadow-sm hover:bg-slate-50"
+      >
+        {selectedSite ? (
+          <span>
+            {selectedSite.name}
+            <span className="ml-2 text-xs font-normal text-slate-400">
+              {selectedSite.location}
+            </span>
+          </span>
+        ) : (
+          <span className="text-slate-400">{placeholder}</span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-2 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+          <div className="relative border-b border-slate-100">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by site or location..."
+              className="h-11 rounded-none border-none pl-9 shadow-none focus-visible:ring-0"
+              autoFocus
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto p-1">
+            <button
+              type="button"
+              onClick={async () => {
+                await onChange("");
+                setOpen(false);
+                setQuery("");
+              }}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-500 hover:bg-slate-50"
+            >
+              Not assigned
+            </button>
+            {filteredSites.map((site: any) => (
+              <button
+                type="button"
+                key={site.id}
+                onClick={async () => {
+                  await onChange(site.id);
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-slate-50"
+              >
+                <div className="font-semibold text-slate-800">{site.name}</div>
+                <div className="text-xs text-slate-400">{site.location}</div>
+              </button>
+            ))}
+            {filteredSites.length === 0 && (
+              <div className="px-3 py-8 text-center text-xs font-bold uppercase tracking-widest text-slate-400">
+                No sites found
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AdminManageOfficers() {
-  const { users, sites, addOfficer, deleteOfficer, toggleOfficerStatus } = useAdmin();
+  const { users, sites, addOfficer, deleteOfficer, toggleOfficerStatus, updateOfficerAssignment } = useAdmin();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [form, setForm] = useState<OfficerFormData>(EMPTY_FORM);
@@ -75,7 +164,7 @@ export function AdminManageOfficers() {
 
   // Filter officers
   const officers = users.filter(
-    (u: any) => u.role === "admin" || u.role === "officer"
+    (u: any) => u.role === "officer"
   );
 
   // Generate password
@@ -202,20 +291,11 @@ export function AdminManageOfficers() {
 
               <div>
                 <Label>Site</Label>
-                <select
+                <SearchableSiteSelect
+                  sites={sites}
                   value={form.assignedSiteId}
-                  onChange={(e) =>
-                    setForm({ ...form, assignedSiteId: e.target.value })
-                  }
-                  className="w-full border rounded-md p-2"
-                >
-                  <option value="">Select site</option>
-                  {sites.map((s: any) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(siteId) => setForm({ ...form, assignedSiteId: siteId })}
+                />
               </div>
 
               <div>
@@ -332,14 +412,25 @@ export function AdminManageOfficers() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                      <MapPin className="w-5 h-5" />
+                  <div className="space-y-3 rounded-2xl bg-slate-50 p-4 border border-slate-100">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Assigned Site</p>
+                        <p className="font-semibold text-slate-700">{getSiteName(selectedOfficer.assignedSiteId)}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Assigned Site</p>
-                      <p className="font-semibold text-slate-700">{getSiteName(selectedOfficer.assignedSiteId)}</p>
-                    </div>
+                    <SearchableSiteSelect
+                      sites={sites}
+                      value={selectedOfficer.assignedSiteId || ""}
+                      placeholder="Change assigned site"
+                      onChange={async (siteId) => {
+                        await updateOfficerAssignment(selectedOfficer.uid, siteId || null);
+                        setSelectedOfficer({ ...selectedOfficer, assignedSiteId: siteId || null });
+                      }}
+                    />
                   </div>
                 </div>
 

@@ -1,6 +1,6 @@
 export type SiteCondition = 'safe' | 'risky' | 'illegal';
-export type SiteStatus = 'active' | 'closed' | 'review';
-export type ReportStatus = 'pending' | 'investigating' | 'resolved';
+export type SiteStatus = 'ACTIVE' | 'CLOSED' | 'REVIEW';
+export type ReportStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
 export type UserRole = 'admin' | 'officer';
 
 export interface FeedbackResponse {
@@ -18,6 +18,10 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   assignedSiteId?: string; // For officers
+  assignedLocation?: string;
+  phone?: string;
+  avatarUrl?: string;
+  isActive?: boolean;
   createdAt: number;
 }
 
@@ -29,6 +33,11 @@ export interface SandSite {
   condition: SiteCondition;
   description: string;
   photoUrl?: string;
+  assignedOfficerId?: string | null;
+  assignedOfficer?: UserProfile | null;
+  dateOpened?: number | null;
+  lat?: number | null;
+  lng?: number | null;
   createdAt: number;
 }
 
@@ -40,6 +49,7 @@ export interface BlogPost {
   slug: string;
   imageUrl: string;
   authorName: string;
+  category?: string;
   status: 'DRAFT' | 'PUBLISHED';
   publishedAt?: number;
   createdAt: number;
@@ -59,6 +69,7 @@ export interface Report {
   severity?: string;
   photoUrl?: string;
   status: ReportStatus;
+  feedbacks?: FeedbackResponse[];
   responses?: FeedbackResponse[];
   createdAt: number;
 }

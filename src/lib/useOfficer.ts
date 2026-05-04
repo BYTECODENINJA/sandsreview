@@ -14,9 +14,16 @@ export function useOfficer(assignedSiteId?: string) {
         ApiClient.listSites(),
         ApiClient.listReports(),
       ]);
-      setSites(sitesData);
+      setSites(sitesData.map((s: any) => ({
+        ...s,
+        condition: (s.condition || 'safe').toLowerCase(),
+        createdAt: new Date(s.createdAt).getTime(),
+      })));
 
-      let filtered = reportsData;
+      let filtered = reportsData.map((r: any) => ({
+        ...r,
+        createdAt: new Date(r.createdAt).getTime(),
+      }));
       if (assignedSiteId) {
         filtered = reportsData.filter(
           (r: Report) => r.siteId === assignedSiteId,

@@ -43,8 +43,17 @@ export function AdminManageUsers() {
           ApiClient.listUsers(),
           ApiClient.listSites(),
         ]);
-        setUsers(usersData);
-        setSites(sitesData);
+        setUsers(usersData.map((u: any) => ({
+          ...u,
+          uid: u.uid || u.id,
+          role: u.role.toLowerCase(),
+          createdAt: new Date(u.createdAt).getTime(),
+        })));
+        setSites(sitesData.map((s: any) => ({
+          ...s,
+          condition: (s.condition || 'safe').toLowerCase(),
+          createdAt: new Date(s.createdAt).getTime(),
+        })));
       } catch (error) {
         console.error("Failed to load data:", error);
       } finally {

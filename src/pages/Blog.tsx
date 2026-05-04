@@ -75,7 +75,7 @@ export function Blog() {
               <Card className="rounded-3xl overflow-hidden border-none shadow-md hover:shadow-xl transition-all h-full flex flex-col bg-white">
                 <div className="relative h-48 overflow-hidden">
                   <img
-                    src={post.imageUrl}
+                    src={ApiClient.getAssetUrl(post.imageUrl) || "/logos/image1.jpg"}
                     alt={post.title}
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"

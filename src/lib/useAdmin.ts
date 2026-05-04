@@ -23,7 +23,9 @@ export function useAdmin() {
 
       setSites(sitesData.map((s: any) => ({
         ...s,
+        status: s.status || 'ACTIVE',
         condition: s.condition.toLowerCase(),
+        dateOpened: s.dateOpened ? new Date(s.dateOpened).getTime() : null,
         createdAt: new Date(s.createdAt).getTime(),
       })));
 
@@ -42,6 +44,7 @@ export function useAdmin() {
         ...u,
         uid: u.id,
         role: u.role.toLowerCase(),
+        isActive: u.isActive ?? true,
         createdAt: new Date(u.createdAt).getTime(),
       })));
 
@@ -246,13 +249,24 @@ export function useAdmin() {
     }
   };
 
+  const updateOfficerAssignment = async (id: string, assignedSiteId: string | null) => {
+    try {
+      await ApiClient.updateUser(id, { assignedSiteId });
+      toast.success('Officer site assignment updated');
+      await fetchAllData(true);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update officer assignment');
+      throw error;
+    }
+  };
+
   return {
     sites, reports, blogs, users, contacts, loading,
     addSite, addSiteWithImage, updateSite, deleteSite,
     addBlog, updateBlog, deleteBlog,
     updateReportStatus, addFeedback,
     updateContactStatus, deleteContact,
-    addOfficer, deleteOfficer, toggleOfficerStatus,
+    addOfficer, deleteOfficer, toggleOfficerStatus, updateOfficerAssignment,
     refresh: () => fetchAllData(true),
   };
 }

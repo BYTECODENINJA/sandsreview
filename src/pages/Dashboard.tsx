@@ -1,4 +1,5 @@
 import { useSites } from "@/lib/useSites";
+import ApiClient from "@/lib/apiClient";
 import {
   Card,
   CardContent,
@@ -44,7 +45,7 @@ export function Dashboard() {
               Active Sites
             </p>
             <p className="text-2xl font-black tracking-tighter">
-              {sites.filter((s) => s.status === "active").length}
+              {sites.filter((s) => s.status === "ACTIVE").length}
             </p>
           </div>
         </div>
@@ -54,7 +55,7 @@ export function Dashboard() {
               Closed Sites
             </p>
             <p className="text-2xl font-black tracking-tighter">
-              {sites.filter((s) => s.status === "closed").length}
+              {sites.filter((s) => s.status === "CLOSED").length}
             </p>
           </div>
         </div>
@@ -86,7 +87,10 @@ export function Dashboard() {
                 <Card className="group overflow-hidden border-none shadow-md hover:shadow-xl transition-all rounded-3xl bg-card">
                   <div className="relative h-48 overflow-hidden">
                     <img
-                      src={`/logos/image${((site.id?.charCodeAt(site.id.length - 1) || 0) % 3) + 1}.jpg`}
+                      src={
+                        ApiClient.getAssetUrl(site.photoUrl) ||
+                        `/logos/image${((site.id?.charCodeAt(site.id.length - 1) || 0) % 3) + 1}.jpg`
+                      }
                       alt={site.name}
                       className="w-full h-full object-cover transition-transform group-hover:scale-105"
                       referrerPolicy="no-referrer"

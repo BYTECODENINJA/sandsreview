@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { motion } from "motion/react";
 import { useOfficer } from "@/lib/useOfficer";
+import ApiClient from "@/lib/apiClient";
 
 export function OfficerDashboard() {
   const { profile, logout } = useAuth();
@@ -60,13 +61,13 @@ export function OfficerDashboard() {
               variant="outline"
               className="px-4 py-2 rounded-full bg-white shadow-sm border-primary/20"
             >
-              {reports.filter((r) => r.status === "pending").length} Pending
+              {reports.filter((r) => r.status === "OPEN").length} Pending
             </Badge>
             <Badge
               variant="outline"
               className="px-4 py-2 rounded-full bg-white shadow-sm border-accent/20"
             >
-              {reports.filter((r) => r.status === "investigating").length}{" "}
+              {reports.filter((r) => r.status === "IN_PROGRESS").length}{" "}
               Investigating
             </Badge>
           </div>
@@ -199,7 +200,7 @@ export function OfficerDashboard() {
                 <CardContent className="p-6">
                   {selectedReport.photoUrl && (
                     <img
-                      src={selectedReport.photoUrl}
+                      src={ApiClient.getAssetUrl(selectedReport.photoUrl)}
                       alt="Report"
                       className="w-full h-64 object-cover rounded-2xl mb-6 shadow-md"
                       referrerPolicy="no-referrer"

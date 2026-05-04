@@ -2,13 +2,11 @@
 // Demo data is now seeded on the backend via prisma/seed.ts
 // This file is kept for reference only and should not be imported.
 
-import { SandSite, BlogPost, Report, UserProfile } from '../types';
-
 // Only run seeding in development
 const IS_DEV = false; // DISABLED - Use backend seeding instead
 
 /* ── Sites ─────────────────────────────────────────────────────────────────── */
-const DEMO_SITES: (Omit<SandSite, 'id'> & { lat: number; lng: number; officerName?: string })[] = [
+const DEMO_SITES: any[] = [
   {
     name: 'Kaiti River Site A',
     location: 'Wote, Makueni',
@@ -108,7 +106,7 @@ const DEMO_SITES: (Omit<SandSite, 'id'> & { lat: number; lng: number; officerNam
 ];
 
 /* ── Blogs ─────────────────────────────────────────────────────────────────── */
-const DEMO_BLOGS: Omit<BlogPost, 'id'>[] = [
+const DEMO_BLOGS: any[] = [
   {
     title: 'New Environmental Guidelines for 2026',
     subtitle: 'Updated regulations take effect from January',
@@ -177,7 +175,7 @@ const DEMO_BLOGS: Omit<BlogPost, 'id'>[] = [
 ];
 
 /* ── Reports ───────────────────────────────────────────────────────────────── */
-const DEMO_REPORTS: Omit<Report, 'id'>[] = [
+const DEMO_REPORTS: any[] = [
   {
     userId: 'demo-steward',
     userName: 'John Kimani',
@@ -231,7 +229,7 @@ const DEMO_REPORTS: Omit<Report, 'id'>[] = [
 ];
 
 /* ── Users ─────────────────────────────────────────────────────────────────── */
-const DEMO_USERS: Omit<UserProfile, 'assignedSiteId'>[] = [
+const DEMO_USERS: any[] = [
   {
     uid: 'demo-director',
     name: 'Director Admin',

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAdmin } from "@/lib/useAdmin";
+import ApiClient from "@/lib/apiClient";
 import { ReportChat } from "@/components/ReportChat";
 import { Report } from "@/types";
 import { 
@@ -211,7 +212,7 @@ export function AdminManageReports() {
                     {selectedReport.photoUrl && (
                       <div className="w-1/3 flex-none group relative">
                         <img
-                          src={selectedReport.photoUrl}
+                          src={ApiClient.getAssetUrl(selectedReport.photoUrl)}
                           alt="Report Evidence"
                           className="w-full h-48 object-cover rounded-[2rem] shadow-lg group-hover:scale-[1.02] transition-transform duration-500"
                           referrerPolicy="no-referrer"

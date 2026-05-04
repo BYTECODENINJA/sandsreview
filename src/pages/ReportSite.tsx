@@ -447,7 +447,7 @@ export function ReportSite() {
                       {report.photoUrl && (
                         <div className="pt-2">
                           <img 
-                            src={ApiClient.getAccessToken() ? `${import.meta.env.VITE_API_BASE_URL}/uploads/reports/${report.photoUrl}` : report.photoUrl} 
+                            src={ApiClient.getAssetUrl(report.photoUrl)}
                             className="h-32 w-48 object-cover rounded-2xl border" 
                             alt="evidence"
                           />

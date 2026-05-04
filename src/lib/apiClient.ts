@@ -1,6 +1,8 @@
 import { toast } from 'sonner';
+import { BlogPost, ContactSubmission, Report, SandSite, UserProfile } from '@/types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const ASSET_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export class ApiClient {
   private static accessToken: string | null = null;
@@ -14,6 +16,13 @@ export class ApiClient {
 
   static getAccessToken(): string | null {
     return this.accessToken;
+  }
+
+  static getAssetUrl(path?: string | null): string {
+    if (!path) return '';
+    if (/^(https?:|blob:|data:)/i.test(path)) return path;
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    return `${ASSET_BASE_URL}${normalizedPath}`;
   }
 
   static clearTokens() {
@@ -127,7 +136,7 @@ export class ApiClient {
   }
 
   static async getProfile(timeout?: number) {
-    return this.get('/auth/me', timeout);
+    return this.get<any>('/auth/me', timeout);
   }
 
   private static async refreshAccessToken() {
@@ -151,11 +160,11 @@ export class ApiClient {
 
   // Sites
   static async listSites() {
-    return this.get('/sites');
+    return this.get<SandSite[]>('/sites');
   }
 
   static async getSite(id: string) {
-    return this.get(`/sites/${id}`);
+    return this.get<SandSite>(`/sites/${id}`);
   }
 
   static async createSite(data: any, photoFile?: File) {
@@ -188,11 +197,11 @@ export class ApiClient {
 
   // Reports
   static async listReports() {
-    return this.get('/reports');
+    return this.get<Report[]>('/reports');
   }
 
   static async getReport(id: string) {
-    return this.get(`/reports/${id}`);
+    return this.get<Report>(`/reports/${id}`);
   }
 
   static async createReport(data: any, photoFile?: File) {
@@ -222,7 +231,7 @@ export class ApiClient {
   // Blogs
   static async listBlogs(published = false) {
     const query = published ? '?published=true' : '';
-    return this.get(`/blogs${query}`);
+    return this.get<BlogPost[]>(`/blogs${query}`);
   }
 
   static async getBlog(id: string) {
@@ -267,11 +276,11 @@ export class ApiClient {
   }
 
   static async listContacts() {
-    return this.get('/contacts');
+    return this.get<ContactSubmission[]>('/contacts');
   }
 
   static async getContact(id: string) {
-    return this.get(`/contacts/${id}`);
+    return this.get<ContactSubmission>(`/contacts/${id}`);
   }
 
   static async updateContactStatus(id: string, status: string) {
@@ -284,11 +293,11 @@ export class ApiClient {
 
   // Users (admin)
   static async listUsers() {
-    return this.get('/users');
+    return this.get<UserProfile[]>('/users');
   }
 
   static async getUser(id: string) {
-    return this.get(`/users/${id}`);
+    return this.get<UserProfile>(`/users/${id}`);
   }
 
   static async updateUser(id: string, data: any) {

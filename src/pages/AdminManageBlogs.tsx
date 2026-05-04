@@ -38,6 +38,7 @@ import {
   AlignLeft,
 } from "lucide-react";
 import { useAdmin } from "@/lib/useAdmin";
+import ApiClient from "@/lib/apiClient";
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */
 
@@ -111,7 +112,6 @@ export function AdminManageBlogs() {
           status: publish ? "PUBLISHED" : "DRAFT",
           imageUrl: "",
           slug: "",
-          createdAt: Date.now(),
         },
         form.imageFile,
       );
@@ -340,7 +340,7 @@ export function AdminManageBlogs() {
                         <div className="h-12 w-16 bg-slate-200 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
                           {blog.imageUrl ? (
                             <img
-                              src={blog.imageUrl}
+                              src={ApiClient.getAssetUrl(blog.imageUrl)}
                               className="h-full w-full object-cover"
                               alt="cover"
                             />

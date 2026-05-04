@@ -6,9 +6,9 @@ export const ISSUE_TYPES = [
 ] as const;
 
 export const SITE_STATUSES = [
-  { value: 'active', label: 'Active', color: 'bg-green-500' },
-  { value: 'closed', label: 'Closed', color: 'bg-red-500' },
-  { value: 'review', label: 'Under Review', color: 'bg-yellow-500' },
+  { value: 'ACTIVE', label: 'Active', color: 'bg-green-500' },
+  { value: 'CLOSED', label: 'Closed', color: 'bg-red-500' },
+  { value: 'REVIEW', label: 'Under Review', color: 'bg-yellow-500' },
 ] as const;
 
 export const SITE_CONDITIONS = [
@@ -18,7 +18,7 @@ export const SITE_CONDITIONS = [
 ] as const;
 
 export const REPORT_STATUSES = [
-  { value: 'pending', label: 'Pending', color: 'bg-gray-500' },
-  { value: 'investigating', label: 'Investigating', color: 'bg-blue-500' },
-  { value: 'resolved', label: 'Resolved', color: 'bg-green-500' },
+  { value: 'OPEN', label: 'Pending', color: 'bg-gray-500' },
+  { value: 'IN_PROGRESS', label: 'Investigating', color: 'bg-blue-500' },
+  { value: 'RESOLVED', label: 'Resolved', color: 'bg-green-500' },
 ] as const;

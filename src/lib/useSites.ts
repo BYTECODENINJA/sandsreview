@@ -13,9 +13,15 @@ export function useSites() {
           id: site.id,
           name: site.name,
           location: site.location,
+          status: (site.status || 'ACTIVE') as any,
           condition: (site.condition || 'safe').toLowerCase() as any,
           description: site.description,
           photoUrl: site.photoUrl,
+          assignedOfficerId: site.assignedOfficerId,
+          assignedOfficer: site.assignedOfficer,
+          lat: site.lat,
+          lng: site.lng,
+          dateOpened: site.dateOpened ? new Date(site.dateOpened).getTime() : null,
           createdAt: new Date(site.createdAt).getTime(),
         }));
         setSites(formattedSites);

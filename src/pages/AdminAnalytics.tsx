@@ -22,9 +22,9 @@ export function AdminAnalytics() {
   ];
 
   // Site Status Data
-  const activeCount = sites.filter(s => s.status === 'active').length;
-  const closedCount = sites.filter(s => s.status === 'closed').length;
-  const pendingCount = sites.filter(s => s.status === 'review').length;
+  const activeCount = sites.filter(s => s.status === 'ACTIVE').length;
+  const closedCount = sites.filter(s => s.status === 'CLOSED').length;
+  const pendingCount = sites.filter(s => s.status === 'REVIEW').length;
   
   const siteStatusData = [
     { name: 'Active', value: activeCount, color: '#3b82f6' }, // blue-500

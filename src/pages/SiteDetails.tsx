@@ -94,7 +94,7 @@ export function SiteDetails() {
             <div className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl">
               <img
                 src={
-                  site.photoUrl ||
+                  ApiClient.getAssetUrl(site.photoUrl) ||
                   `/logos/image${((site.id?.charCodeAt(site.id.length - 1) || 0) % 3) + 1}.jpg`
                 }
                 alt={site.name}
@@ -202,7 +202,7 @@ export function SiteDetails() {
                           {report.photoUrl && (
                             <div className="rounded-2xl overflow-hidden w-full md:w-48 h-48 shrink-0 shadow-md">
                               <img
-                                src={report.photoUrl}
+                                src={ApiClient.getAssetUrl(report.photoUrl)}
                                 alt="Report evidence"
                                 className="w-full h-full object-cover"
                                 referrerPolicy="no-referrer"
