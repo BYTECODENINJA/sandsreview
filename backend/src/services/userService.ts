@@ -82,16 +82,22 @@ export class UserService {
       throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
     }
 
+    const updateData = { ...data };
+    if (updateData.password) {
+      updateData.passwordHash = await bcrypt.hash(updateData.password, 10);
+      delete updateData.password;
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
-      if (Object.prototype.hasOwnProperty.call(data, 'assignedSiteId')) {
+      if (Object.prototype.hasOwnProperty.call(updateData, 'assignedSiteId')) {
         await tx.site.updateMany({
           where: { assignedOfficerId: id },
           data: { assignedOfficerId: null },
         });
 
-        if (data.assignedSiteId) {
+        if (updateData.assignedSiteId) {
           await tx.site.update({
-            where: { id: data.assignedSiteId },
+            where: { id: updateData.assignedSiteId },
             data: { assignedOfficerId: id },
           });
         }
@@ -99,7 +105,7 @@ export class UserService {
 
       return tx.user.update({
         where: { id },
-        data,
+        data: updateData,
         select: {
           id: true,
           email: true,

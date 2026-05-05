@@ -29,19 +29,22 @@ export function Home() {
   const HERO_SLIDES = [
     {
       image: "/logos/image1.jpg",
-      title: "Strengthening Climate-smart Agriculture",
-      subtext: "Government and partner investments in irrigation and storage are strengthening food security and reducing post-harvest losses across Makueni."
+      title: "Smart sand harvesting",
+      subtext:
+        "Government and partner investments in sand harvesting are strengthening environment conservation and reducing illegal sand mining in Makueni.",
     },
     {
       image: "/logos/image2.jpg",
       title: "Sustainable Riverbed Protection",
-      subtext: "Our commitment to environmental conservation ensures that sand harvesting remains a benefit to our people without compromising our future."
+      subtext:
+        "Our commitment to environmental conservation ensures that sand harvesting remains a benefit to our people without compromising our future.",
     },
     {
       image: "/logos/image3.jpg",
       title: "Transparent Community Oversight",
-      subtext: "Empowering citizens through the Sand Sites Portal to monitor compliance and report activities across all designated harvesting zones."
-    }
+      subtext:
+        "Empowering citizens through the Sand Sites Portal to monitor compliance and report activities across all designated harvesting zones.",
+    },
   ];
 
   const currentSlide = HERO_SLIDES[currentIndex];
@@ -69,7 +72,7 @@ export function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Hero Section with Makueni Branding */}
+      {/* Hero Section */}
       <section className="relative h-[650px] flex items-center overflow-hidden bg-slate-900">
         <AnimatePresence mode="wait">
           <motion.div
@@ -86,7 +89,8 @@ export function Home() {
               className="w-full h-full object-cover scale-105"
             />
             {/* Dark Blue Overlay - Stronger on the left */}
-            <div className="absolute inset-0 bg-gradient-to-r from-makueni-blue/95 via-makueni-blue/60 to-transparent"></div>
+            <div className="absolute inset-0 bg-makueni-blue opacity-70"></div>
+            {/* <div className="absolute inset-0 bg-gradient-to-r from-makueni-blue/95 via-makueni-blue/60 to-transparent"></div> */}
           </motion.div>
         </AnimatePresence>
 
@@ -116,8 +120,10 @@ export function Home() {
             <button
               key={i}
               onClick={() => setCurrentIndex(i)}
-              className={`h-1.5 rounded-full transition-all duration-500 ${
-                currentIndex === i ? "bg-makueni-gold w-12" : "bg-white/20 w-3 hover:bg-white/40"
+              className={` h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                currentIndex === i
+                  ? "bg-makueni-gold w-12"
+                  : "bg-white/30 w-3 hover:bg-white/60 hover:w-6 shadow-sm"
               }`}
             />
           ))}
@@ -147,7 +153,11 @@ export function Home() {
               ))
             ) : blogs.length > 0 ? (
               blogs.map((blog) => (
-                <Link key={blog.id} to={`/blog/${blog.slug}`} className="group cursor-pointer">
+                <Link
+                  key={blog.id}
+                  to={`/blog/${blog.slug}`}
+                  className="group cursor-pointer"
+                >
                   <div className="relative h-64 overflow-hidden rounded-3xl mb-6">
                     {blog.imageUrl ? (
                       <img
@@ -160,14 +170,16 @@ export function Home() {
                         <Globe className="w-10 h-10 text-slate-300" />
                       </div>
                     )}
-                    <div className="absolute top-4 left-4">
+                    {/* <div className="absolute top-4 left-4">
                       <Badge className="bg-makueni-gold text-makueni-blue border-none rounded-full px-4 py-2 font-bold uppercase text-[10px] tracking-widest shadow-sm">
                         Updates
                       </Badge>
-                    </div>
+                    </div> */}
                   </div>
                   <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                    {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString("en-US", {
+                    {new Date(
+                      blog.publishedAt || blog.createdAt,
+                    ).toLocaleDateString("en-US", {
                       month: "long",
                       day: "numeric",
                       year: "numeric",

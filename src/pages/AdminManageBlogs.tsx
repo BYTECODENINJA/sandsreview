@@ -116,7 +116,9 @@ export function AdminManageBlogs() {
   /* ── submit ──────────────────────────────────────────────────────────── */
   const handleSubmit = async (publish: boolean) => {
     if (!form.title.trim() || !form.excerpt.trim() || !form.content.trim()) {
-      toast.error("Please fill in all required fields (Title, Excerpt, and Body)");
+      toast.error(
+        "Please fill in all required fields (Title, Excerpt, and Body)",
+      );
       return;
     }
     setSaving(true);
@@ -150,7 +152,7 @@ export function AdminManageBlogs() {
 
   /* ── render ──────────────────────────────────────────────────────────── */
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500 mt-3">
       {/* ── header ── */}
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">News &amp; Announcements</h2>
@@ -166,7 +168,7 @@ export function AdminManageBlogs() {
           }}
         >
           <DialogTrigger asChild>
-            <Button 
+            <Button
               onClick={() => setIsAddOpen(true)}
               className="rounded-xl shadow-primary/20 shadow-lg flex gap-2 h-11 px-6"
             >

@@ -62,7 +62,7 @@ export function Navbar() {
   return (
     <>
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full bg-white border-b border-slate-100 shadow-sm">
+      <header className="sticky top-0 z-50 w-full bg-white shadow-sm">
         <div className="container mx-auto flex h-20 items-center justify-between px-4 md:px-8">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 flex-shrink-0">
@@ -104,7 +104,7 @@ export function Navbar() {
 
           {/* Desktop Right Actions */}
           <div className="hidden lg:flex items-center gap-3">
-            {profile ? (
+            {/* {profile ? (
               <>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -159,14 +159,13 @@ export function Navbar() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
-            ) : (
-              <Button
-                onClick={() => navigate("/login")}
-                className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6 bg-makueni-blue hover:bg-makueni-blue/90 text-white shadow-lg shadow-makueni-blue/20"
-              >
-                Staff Login
-              </Button>
-            )}
+            ) :  (  )}*/}
+            <Button
+              onClick={() => navigate("/login")}
+              className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6 bg-makueni-blue hover:bg-makueni-blue/90 text-white shadow-lg shadow-makueni-blue/20"
+            >
+              Staff Login
+            </Button>
           </div>
 
           {/* Hamburger (mobile only) */}
@@ -200,9 +199,8 @@ export function Navbar() {
             </AnimatePresence>
           </button>
         </div>
-
         {/* Makueni Blue Bar - Full Width */}
-        <div className="h-1.5 w-full bg-makueni-blue"></div>
+        <div className="h-1 w-full bg-makueni-blue"></div>
       </header>
 
       {/* ── Mobile Backdrop ──────────────────────────────────────── */}

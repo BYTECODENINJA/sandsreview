@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -67,7 +67,9 @@ function SearchableSiteSelect({
   const [open, setOpen] = useState(false);
   const selectedSite = sites.find((site: any) => site.id === value);
   const filteredSites = sites.filter((site: any) =>
-    `${site.name} ${site.location || ""}`.toLowerCase().includes(query.toLowerCase()),
+    `${site.name} ${site.location || ""}`
+      .toLowerCase()
+      .includes(query.toLowerCase()),
   );
 
   return (
@@ -141,16 +143,65 @@ function SearchableSiteSelect({
 }
 
 export function AdminManageOfficers() {
-  const { users, sites, addOfficer, deleteOfficer, toggleOfficerStatus, updateOfficerAssignment } = useAdmin();
+  const {
+    users,
+    sites,
+    addOfficer,
+    deleteOfficer,
+    toggleOfficerStatus,
+    updateOfficerAssignment,
+    updateOfficer,
+  } = useAdmin();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [form, setForm] = useState<OfficerFormData>(EMPTY_FORM);
   const [autoGenPassword, setAutoGenPassword] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
   const [selectedOfficer, setSelectedOfficer] = useState<any>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    assignedSiteId: "",
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (selectedOfficer) {
+      setEditForm({
+        name: selectedOfficer.name,
+        email: selectedOfficer.email,
+        phone: selectedOfficer.phone || "",
+        assignedSiteId: selectedOfficer.assignedSiteId || "",
+      });
+    }
+  }, [selectedOfficer]);
+
+  const handleUpdateOfficer = async () => {
+    if (!selectedOfficer) return;
+    setIsSaving(true);
+    try {
+      await updateOfficer(selectedOfficer.uid, {
+        name: editForm.name,
+        email: editForm.email,
+        phone: editForm.phone,
+        assignedSiteId: editForm.assignedSiteId || null,
+      });
+      setSelectedOfficer({ ...selectedOfficer, ...editForm });
+      toast.success("Officer details updated");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to update officer");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to permanently delete this officer? This action cannot be undone.")) {
+    if (
+      window.confirm(
+        "Are you sure you want to permanently delete this officer? This action cannot be undone.",
+      )
+    ) {
       await deleteOfficer(id);
     }
   };
@@ -163,9 +214,7 @@ export function AdminManageOfficers() {
   };
 
   // Filter officers
-  const officers = users.filter(
-    (u: any) => u.role === "officer"
-  );
+  const officers = users.filter((u: any) => u.role === "officer");
 
   // Generate password
   const generatePassword = () => {
@@ -217,7 +266,7 @@ export function AdminManageOfficers() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 animate-in fade-in duration-500 mt-3">
       {/* HEADER */}
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Staff Members</h2>
@@ -244,19 +293,20 @@ export function AdminManageOfficers() {
             </Button>
           </DialogTrigger>
 
-          <DialogContent className="max-w-4xl">
-            <DialogHeader>
-              <DialogTitle>Commission New Officer</DialogTitle>
+          <DialogContent className="sm:max-w-3xl rounded-3xl p-0 overflow-hidden border-none shadow-2xl my-1 max-h-[90vh] overflow-y-auto custom-scrollbar mb-10">
+            <DialogHeader className="bg-white text-white p-5 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-3xl -mr-16 -mt-16" />
+              <DialogTitle className="text-3xl font-black relative z-10 text-black">
+                Commission New Officer
+              </DialogTitle>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
+            <div className="p-8 space-y-6 bg-white">
               <div>
                 <Label>Full Name *</Label>
                 <Input
                   value={form.name}
-                  onChange={(e) =>
-                    setForm({ ...form, name: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </div>
 
@@ -265,9 +315,7 @@ export function AdminManageOfficers() {
                 <Input
                   type="email"
                   value={form.email}
-                  onChange={(e) =>
-                    setForm({ ...form, email: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />
               </div>
 
@@ -275,9 +323,7 @@ export function AdminManageOfficers() {
                 <Label>Phone</Label>
                 <Input
                   value={form.phone}
-                  onChange={(e) =>
-                    setForm({ ...form, phone: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
               </div>
 
@@ -294,7 +340,9 @@ export function AdminManageOfficers() {
                 <SearchableSiteSelect
                   sites={sites}
                   value={form.assignedSiteId}
-                  onChange={(siteId) => setForm({ ...form, assignedSiteId: siteId })}
+                  onChange={(siteId) =>
+                    setForm({ ...form, assignedSiteId: siteId })
+                  }
                 />
               </div>
 
@@ -311,7 +359,11 @@ export function AdminManageOfficers() {
                 />
               </div>
 
-              <Button onClick={handleAddOfficer} disabled={isSaving}>
+              <Button
+                onClick={handleAddOfficer}
+                disabled={isSaving}
+                className="w-full h-14 rounded-2xl bg-primary text-primary-foreground font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-[1.02] transition-all"
+              >
                 {isSaving ? "Saving..." : "Deploy Officer"}
               </Button>
             </div>
@@ -340,11 +392,15 @@ export function AdminManageOfficers() {
                   animate={{ opacity: 1 }}
                   transition={{ delay: i * 0.05 }}
                 >
-                  <TableCell className="font-semibold">{officer.name}</TableCell>
+                  <TableCell className="font-semibold">
+                    {officer.name}
+                  </TableCell>
 
                   <TableCell>
                     <div className="text-sm font-medium">{officer.email}</div>
-                    <div className="text-xs text-slate-500">{officer.phone || "—"}</div>
+                    <div className="text-xs text-slate-500">
+                      {officer.phone || "—"}
+                    </div>
                   </TableCell>
 
                   <TableCell>
@@ -354,7 +410,10 @@ export function AdminManageOfficers() {
                   </TableCell>
 
                   <TableCell className="text-right">
-                    <Button variant="outline" onClick={() => setSelectedOfficer(officer)}>
+                    <Button
+                      variant="outline"
+                      onClick={() => setSelectedOfficer(officer)}
+                    >
                       <Eye className="w-4 h-4 mr-2" />
                       View
                     </Button>
@@ -365,7 +424,10 @@ export function AdminManageOfficers() {
 
             {officers.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-10 text-slate-400">
+                <TableCell
+                  colSpan={4}
+                  className="text-center py-10 text-slate-400"
+                >
                   No officers found
                 </TableCell>
               </TableRow>
@@ -375,91 +437,155 @@ export function AdminManageOfficers() {
       </Card>
 
       {/* SINGLE SHARED DIALOG FOR OFFICER DETAILS */}
-      <Dialog open={!!selectedOfficer} onOpenChange={(open) => !open && setSelectedOfficer(null)}>
-        <DialogContent className="sm:max-w-[500px] rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+      <Dialog
+        open={!!selectedOfficer}
+        onOpenChange={(open) => !open && setSelectedOfficer(null)}
+      >
+        <DialogContent className="sm:max-w-3xl rounded-3xl p-0 overflow-hidden border-none shadow-2xl my-2 max-h-[90vh] overflow-y-auto custom-scrollbar">
           {selectedOfficer && (
             <>
-              <DialogHeader className="bg-slate-900 text-white p-8 pb-12 relative overflow-hidden">
+              <DialogHeader className="bg-white text-black p-5 pb-10 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
                 <DialogTitle className="text-3xl font-black mb-2 relative z-10 flex items-center justify-between">
                   {selectedOfficer.name}
-                  <Badge className={`${selectedOfficer.isActive ? 'bg-green-500' : 'bg-red-500'} text-xs uppercase tracking-tighter`}>
-                    {selectedOfficer.isActive ? 'Active' : 'Inactive'}
+                  <Badge
+                    className={`${selectedOfficer.isActive ? "bg-green-500" : "bg-red-500"} text-xs uppercase tracking-tighter mr-4`}
+                  >
+                    {selectedOfficer.isActive ? "Active" : "Inactive"}
                   </Badge>
                 </DialogTitle>
-                <p className="text-slate-400 text-sm relative z-10 uppercase tracking-widest font-bold">Officer Profile</p>
+                <p className="text-slate-400 text-sm relative z-10 uppercase tracking-widest font-bold">
+                  Officer Profile
+                </p>
               </DialogHeader>
 
-              <div className="p-8 -mt-8 bg-white rounded-t-[2.5rem] relative z-20 space-y-6">
-                <div className="grid grid-cols-1 gap-4">
-                  <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                      <Mail className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Email Address</p>
-                      <p className="font-semibold text-slate-700">{selectedOfficer.email}</p>
-                    </div>
+              <div className="p-8 -mt-8 bg-white rounded-t-[2.5rem] relative z-20 space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ml-1">
+                      Full Name
+                    </Label>
+                    <Input
+                      value={editForm.name}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, name: e.target.value })
+                      }
+                      className="h-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white transition-all font-semibold"
+                    />
                   </div>
 
-                  <div className="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                      <Phone className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Phone Number</p>
-                      <p className="font-semibold text-slate-700">{selectedOfficer.phone || "Not Provided"}</p>
-                    </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ml-1">
+                      Phone Number
+                    </Label>
+                    <Input
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, phone: e.target.value })
+                      }
+                      className="h-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white transition-all font-semibold"
+                    />
                   </div>
 
-                  <div className="space-y-3 rounded-2xl bg-slate-50 p-4 border border-slate-100">
-                    <div className="flex items-center gap-4">
+                  <div className="md:col-span-2 space-y-2">
+                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ml-1">
+                      Email Address
+                    </Label>
+                    <Input
+                      value={editForm.email}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, email: e.target.value })
+                      }
+                      className="h-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white transition-all font-semibold"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2 space-y-3 p-6 rounded-3xl bg-slate-50 border border-slate-100">
+                    <div className="flex items-center gap-4 mb-2">
                       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                         <MapPin className="w-5 h-5" />
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Assigned Site</p>
-                        <p className="font-semibold text-slate-700">{getSiteName(selectedOfficer.assignedSiteId)}</p>
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                          Assigned Site
+                        </p>
+                        <p className="font-bold text-slate-700">
+                          {getSiteName(editForm.assignedSiteId)}
+                        </p>
                       </div>
                     </div>
                     <SearchableSiteSelect
                       sites={sites}
-                      value={selectedOfficer.assignedSiteId || ""}
+                      value={editForm.assignedSiteId}
                       placeholder="Change assigned site"
-                      onChange={async (siteId) => {
-                        await updateOfficerAssignment(selectedOfficer.uid, siteId || null);
-                        setSelectedOfficer({ ...selectedOfficer, assignedSiteId: siteId || null });
+                      onChange={(siteId) => {
+                        setEditForm({ ...editForm, assignedSiteId: siteId });
                       }}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start h-12 rounded-xl border-slate-200 hover:bg-slate-50 hover:text-primary transition-all font-bold"
-                    onClick={() => handleToggleStatus(selectedOfficer.uid, selectedOfficer.isActive)}
-                  >
-                    <ShieldAlert className={`w-4 h-4 mr-3 ${selectedOfficer.isActive ? 'text-orange-500' : 'text-green-500'}`} />
-                    {selectedOfficer.isActive ? "Deactivate Officer Account" : "Activate Officer Account"}
-                  </Button>
+                <div className="pt-6 border-t border-slate-100 space-y-4">
+                  <div className="flex flex-wrap items-center gap-9">
+                    <Button
+                      onClick={handleUpdateOfficer}
+                      disabled={isSaving}
+                      className="h-12 px-8 rounded-xl bg-makueni-blue text-white font-bold uppercase tracking-widest text-[10px] flex-grow md:flex-grow-0 shadow-lg shadow-slate-200 hover:scale-105 transition-all"
+                    >
+                      {isSaving ? "Saving..." : "Save Changes"}
+                    </Button>
 
-                  <Button variant="outline" className="w-full justify-start h-12 rounded-xl border-slate-200 hover:bg-slate-50 transition-all font-bold">
-                    <Key className="w-4 h-4 mr-3 text-blue-500" />
-                    Reset Password
-                  </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-12 rounded-xl border-slate-200 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 px-4"
+                      onClick={() =>
+                        handleToggleStatus(
+                          selectedOfficer.uid,
+                          selectedOfficer.isActive,
+                        )
+                      }
+                    >
+                      <ShieldAlert
+                        className={`w-4 h-4 ${selectedOfficer.isActive ? "text-orange-500" : "text-green-500"}`}
+                      />
+                      {selectedOfficer.isActive ? "Deactivate" : "Activate"}
+                    </Button>
 
-                  <Button
-                    variant="destructive"
-                    className="w-full justify-start h-12 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border-none transition-all font-bold"
-                    onClick={() => {
-                      handleDelete(selectedOfficer.uid);
-                      setSelectedOfficer(null);
-                    }}
-                  >
-                    <Trash2 className="w-4 h-4 mr-3" />
-                    Permanently Remove Officer
-                  </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-12 rounded-xl border-slate-200 hover:bg-slate-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 px-4"
+                      onClick={async () => {
+                        const newPass = prompt(
+                          "Enter new password (min 8 chars):",
+                        );
+                        if (newPass && newPass.length >= 8) {
+                          await updateOfficer(selectedOfficer.uid, {
+                            password: newPass,
+                          });
+                        } else if (newPass) {
+                          toast.error("Password too short");
+                        }
+                      }}
+                    >
+                      <Key className="w-4 h-4 text-blue-500" />
+                      Reset Pass
+                    </Button>
+
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="h-12 rounded-xl bg-red-50 hover:bg-red-300 text-red-600 border-none text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 px-4"
+                      onClick={() => {
+                        handleDelete(selectedOfficer.uid);
+                        setSelectedOfficer(null);
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete
+                    </Button>
+                  </div>
                 </div>
               </div>
             </>

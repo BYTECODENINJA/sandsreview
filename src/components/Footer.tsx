@@ -15,10 +15,9 @@ import { useAuth } from "@/lib/AuthContext";
 
 export function Footer() {
   const { isAdmin, isOfficer } = useAuth();
-
   if (isAdmin || isOfficer) return null;
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-16 pb-8">
+    <footer className="bg-makueni-blue text-slate-300 pt-16 pb-8">
       <div className="container mx-auto px-4 md:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           <div className="space-y-6">
@@ -27,7 +26,7 @@ export function Footer() {
                 <MakueniLogo size="lg" className="h-14 w-14" />
               </div>
               <span className="font-bold text-2xl tracking-tight">
-                SAND SITE
+                SAND SITES{" "}
               </span>
             </Link>
             <p className="text-sm leading-relaxed">

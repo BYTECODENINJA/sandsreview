@@ -76,14 +76,17 @@ export function Blog() {
               <Card className="rounded-3xl overflow-hidden border-none shadow-md hover:shadow-xl transition-all h-full flex flex-col bg-white">
                 <div className="relative h-48 overflow-hidden">
                   <img
-                    src={ApiClient.getAssetUrl(post.imageUrl) || "/logos/image1.jpg"}
+                    src={
+                      ApiClient.getAssetUrl(post.imageUrl) ||
+                      "/logos/image1.jpg"
+                    }
                     alt={post.title}
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
-                  <Badge className="absolute top-4 left-4 bg-secondary text-white border-none rounded-full px-4 py-1 font-black text-[10px] uppercase tracking-widest">
+                  {/* <Badge className="absolute top-4 left-4 bg-secondary text-white border-none rounded-full px-4 py-1 font-black text-[10px] uppercase tracking-widest">
                     News
-                  </Badge>
+                  </Badge> */}
                 </div>
                 <CardHeader className="pb-2">
                   <div className="flex items-center gap-4 text-[10px] font-bold text-muted-foreground mb-2 uppercase tracking-widest">
@@ -92,7 +95,7 @@ export function Blog() {
                       {new Date(post.createdAt).toLocaleDateString()}
                     </span>
                     <span className="flex items-center gap-1">
-                      <User className="h-3 w-3" /> {post.authorName || 'Admin'}
+                      <User className="h-3 w-3" /> {post.authorName || "Admin"}
                     </span>
                   </div>
                   <CardTitle className="text-xl font-black tracking-tight leading-tight hover:text-primary transition-colors cursor-pointer">

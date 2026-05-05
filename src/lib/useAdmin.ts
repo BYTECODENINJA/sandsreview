@@ -265,13 +265,24 @@ export function useAdmin() {
     }
   };
 
+  const updateOfficer = async (id: string, data: any) => {
+    try {
+      await ApiClient.updateUser(id, data);
+      toast.success('Officer updated successfully');
+      await fetchAllData(true);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update officer');
+      throw error;
+    }
+  };
+
   return {
     sites, reports, blogs, users, contacts, loading,
     addSite, addSiteWithImage, updateSite, deleteSite,
     addBlog, updateBlog, deleteBlog,
     updateReportStatus, addFeedback,
     updateContactStatus, deleteContact,
-    addOfficer, deleteOfficer, toggleOfficerStatus, updateOfficerAssignment,
+    addOfficer, deleteOfficer, toggleOfficerStatus, updateOfficerAssignment, updateOfficer,
     refresh: () => fetchAllData(true),
   };
 }

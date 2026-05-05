@@ -7,13 +7,13 @@ import { useAdmin } from "@/lib/useAdmin";
 import ApiClient from "@/lib/apiClient";
 import { ReportChat } from "@/components/ReportChat";
 import { Report } from "@/types";
-import { 
-  Search, 
-  MapPin, 
-  MessageSquare, 
-  Clock, 
+import {
+  Search,
+  MapPin,
+  MessageSquare,
+  Clock,
   ChevronRight,
-  Filter
+  Filter,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -36,17 +36,17 @@ export function AdminManageReports() {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-        <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Loading Central Intelligence...</p>
+        <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">
+          Loading, Please wait...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="h-[calc(100vh-180px)] min-h-[600px] flex gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      
+    <div className="mt-3 h-[calc(100vh-180px)] min-h-[600px] flex gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* ── Left Side: Report Browser ── */}
       <div className="w-1/3 min-w-[350px] flex flex-col gap-4">
-        
         {/* Browser Header */}
         <div className="space-y-4">
           <div className="relative group">
@@ -65,12 +65,18 @@ export function AdminManageReports() {
                 key={s}
                 onClick={() => setFilter(s)}
                 className={`flex-1 py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                  filter === s 
-                    ? "bg-white text-slate-900 shadow-sm" 
+                  filter === s
+                    ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {s === "OPEN" ? "Pending" : s === "IN_PROGRESS" ? "Progress" : s === "RESOLVED" ? "Resolved" : "All"}
+                {s === "OPEN"
+                  ? "Pending"
+                  : s === "IN_PROGRESS"
+                    ? "Progress"
+                    : s === "RESOLVED"
+                      ? "Resolved"
+                      : "All"}
               </button>
             ))}
           </div>
@@ -124,7 +130,9 @@ export function AdminManageReports() {
                       <MessageSquare className="w-3 h-3" />
                       {(report as any).feedbacks?.length || 0} Comments
                     </div>
-                    <ChevronRight className={`w-4 h-4 text-slate-300 transition-transform ${selectedReport?.id === report.id ? "rotate-90 text-primary" : "group-hover:translate-x-1"}`} />
+                    <ChevronRight
+                      className={`w-4 h-4 text-slate-300 transition-transform ${selectedReport?.id === report.id ? "rotate-90 text-primary" : "group-hover:translate-x-1"}`}
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -134,7 +142,9 @@ export function AdminManageReports() {
           {filteredReports.length === 0 && (
             <div className="py-20 text-center bg-white/30 rounded-3xl border-2 border-dashed border-slate-200">
               <Filter className="w-10 h-10 text-slate-200 mx-auto mb-3" />
-              <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">No matches found</p>
+              <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
+                No matches found
+              </p>
             </div>
           )}
         </div>
@@ -145,16 +155,21 @@ export function AdminManageReports() {
         {selectedReport ? (
           <div className="h-full flex flex-col gap-4 overflow-hidden">
             <Card className="flex-1 flex flex-col rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden">
-              
               {/* Intelligent Header */}
               <CardHeader className="p-8 pb-4 bg-slate-50/50 border-b border-slate-100 flex-none">
                 <div className="flex justify-between items-start">
                   <div className="space-y-1">
                     <div className="flex items-center gap-3 mb-2">
-                       <Badge variant="outline" className="border-primary/20 text-primary font-black px-3 py-1 bg-white text-[10px] uppercase tracking-widest">
-                         {selectedReport.category || selectedReport.issueType.replace("_", " ")}
-                       </Badge>
-                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Issue Log #{selectedReport.id.slice(0, 8)}</span>
+                      <Badge
+                        variant="outline"
+                        className="border-primary/20 text-primary font-black px-3 py-1 bg-white text-[10px] uppercase tracking-widest"
+                      >
+                        {selectedReport.category ||
+                          selectedReport.issueType.replace("_", " ")}
+                      </Badge>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                        Issue Log #{selectedReport.id.slice(0, 8)}
+                      </span>
                     </div>
                     <CardTitle className="text-3xl font-black tracking-tighter text-slate-900 uppercase">
                       {selectedReport.subject || "Community Incident Report"}
@@ -165,36 +180,61 @@ export function AdminManageReports() {
                         <span>{selectedReport.siteName}</span>
                       </div>
                       <span className="w-1 h-1 rounded-full bg-slate-300"></span>
-                      <span className="text-slate-400">Reporter: <span className="text-slate-600 font-black">{selectedReport.userName}</span></span>
+                      <span className="text-slate-400">
+                        Reporter:{" "}
+                        <span className="text-slate-600 font-black">
+                          {selectedReport.userName}
+                        </span>
+                      </span>
                     </div>
                   </div>
 
                   {/* Admin Fast Actions */}
                   <div className="flex items-center gap-2">
                     <div className="flex flex-col gap-1 p-1 bg-slate-100 rounded-2xl">
-                      <p className="text-[8px] font-black uppercase text-slate-400 px-3 pt-1 text-center">Status Control</p>
+                      <p className="text-[8px] font-black uppercase text-slate-400 px-3 pt-1 text-center">
+                        Status Control
+                      </p>
                       <div className="flex gap-1">
-                        <Button 
-                          size="sm" 
-                          variant={selectedReport.status === 'OPEN' ? 'default' : 'ghost'}
-                          onClick={() => updateReportStatus(selectedReport.id, 'OPEN')}
-                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'OPEN' ? 'bg-orange-500 hover:bg-orange-600' : 'text-slate-500 hover:bg-white'}`}
+                        <Button
+                          size="sm"
+                          variant={
+                            selectedReport.status === "OPEN"
+                              ? "default"
+                              : "ghost"
+                          }
+                          onClick={() =>
+                            updateReportStatus(selectedReport.id, "OPEN")
+                          }
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === "OPEN" ? "bg-orange-500 hover:bg-orange-600" : "text-slate-500 hover:bg-white"}`}
                         >
                           Pending
                         </Button>
-                        <Button 
-                          size="sm" 
-                          variant={selectedReport.status === 'IN_PROGRESS' ? 'default' : 'ghost'}
-                          onClick={() => updateReportStatus(selectedReport.id, 'IN_PROGRESS')}
-                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'IN_PROGRESS' ? 'bg-blue-600 hover:bg-blue-700' : 'text-slate-500 hover:bg-white'}`}
+                        <Button
+                          size="sm"
+                          variant={
+                            selectedReport.status === "IN_PROGRESS"
+                              ? "default"
+                              : "ghost"
+                          }
+                          onClick={() =>
+                            updateReportStatus(selectedReport.id, "IN_PROGRESS")
+                          }
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === "IN_PROGRESS" ? "bg-blue-600 hover:bg-blue-700" : "text-slate-500 hover:bg-white"}`}
                         >
                           Investigate
                         </Button>
-                        <Button 
-                          size="sm" 
-                          variant={selectedReport.status === 'RESOLVED' ? 'default' : 'ghost'}
-                          onClick={() => updateReportStatus(selectedReport.id, 'RESOLVED')}
-                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === 'RESOLVED' ? 'bg-green-600 hover:bg-green-700' : 'text-slate-500 hover:bg-white'}`}
+                        <Button
+                          size="sm"
+                          variant={
+                            selectedReport.status === "RESOLVED"
+                              ? "default"
+                              : "ghost"
+                          }
+                          onClick={() =>
+                            updateReportStatus(selectedReport.id, "RESOLVED")
+                          }
+                          className={`rounded-xl h-8 px-3 text-[9px] font-black uppercase tracking-widest ${selectedReport.status === "RESOLVED" ? "bg-green-600 hover:bg-green-700" : "text-slate-500 hover:bg-white"}`}
                         >
                           Resolve
                         </Button>
@@ -221,18 +261,22 @@ export function AdminManageReports() {
                       </div>
                     )}
                     <div className="flex-1 bg-slate-50/80 p-8 rounded-[2.5rem] border border-slate-100 shadow-inner">
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4">Original Message</p>
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary mb-4">
+                        Original Message
+                      </p>
                       <p className="text-xl leading-relaxed text-slate-800 font-medium italic">
                         "{selectedReport.message}"
                       </p>
                     </div>
                   </div>
 
-                   {/* Citizen Communication Channel */}
+                  {/* Citizen Communication Channel */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-3">
                       <div className="h-0.5 flex-1 bg-slate-100"></div>
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Communication Channel</span>
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                        Communication Channel
+                      </span>
                       <div className="h-0.5 flex-1 bg-slate-100"></div>
                     </div>
                     <ReportChat report={selectedReport} hideAvatars />
@@ -246,9 +290,12 @@ export function AdminManageReports() {
             <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-xl mb-6 animate-bounce duration-[3000ms]">
               <MessageSquare className="h-10 w-10 text-primary" />
             </div>
-            <h3 className="text-3xl font-black tracking-tighter text-slate-800 uppercase mb-3">Intelligence Hub</h3>
+            <h3 className="text-3xl font-black tracking-tighter text-slate-800 uppercase mb-3">
+              Intelligence Hub
+            </h3>
             <p className="text-slate-500 max-w-sm text-sm leading-relaxed mx-auto font-medium">
-              Select a community report from the explorer to review evidence, update field status, and maintain oversight.
+              Select a community report from the explorer to review evidence,
+              update field status, and maintain oversight.
             </p>
           </div>
         )}

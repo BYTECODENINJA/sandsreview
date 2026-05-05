@@ -20,12 +20,14 @@ export function useOfficer(assignedSiteId?: string) {
         createdAt: new Date(s.createdAt).getTime(),
       })));
 
-      let filtered = reportsData.map((r: any) => ({
+      const allReports = reportsData.map((r: any) => ({
         ...r,
         createdAt: new Date(r.createdAt).getTime(),
       }));
+
+      let filtered = allReports;
       if (assignedSiteId) {
-        filtered = reportsData.filter(
+        filtered = allReports.filter(
           (r: Report) => r.siteId === assignedSiteId,
         );
       }

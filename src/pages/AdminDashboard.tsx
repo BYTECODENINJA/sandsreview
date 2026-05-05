@@ -74,7 +74,7 @@ export function AdminDashboard() {
             <div className="flex items-center gap-3 px-4 mb-10">
               <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
               <span className="font-bold text-xl tracking-tight text-white leading-none">
-                Sandsite<span className="text-green-400">.</span>
+                SAND SITES
               </span>
             </div>
 
@@ -140,11 +140,11 @@ export function AdminDashboard() {
               User Account
             </div>
             <div className="flex items-center gap-3 px-2 hover:bg-white/5 p-2 rounded-2xl transition-colors cursor-pointer mb-2">
-              <div className="w-10 h-10 rounded-full bg-green-500/20 text-green-400 border border-green-400/30 flex items-center justify-center shrink-0">
+              {/* <div className="w-10 h-10 rounded-full bg-green-500/20 text-green-400 border border-green-400/30 flex items-center justify-center shrink-0">
                 <span className="font-black text-sm">
                   {profile?.name?.charAt(0) || "D"}
                 </span>
-              </div>
+              </div> */}
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold truncate text-white">
                   {profile?.name || "Administrator"}

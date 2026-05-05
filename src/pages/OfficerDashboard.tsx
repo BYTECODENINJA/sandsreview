@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { Report } from "@/types";
+import { Report, SandSite } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,40 @@ import {
   MapPin,
   Search,
   LogOut,
+  Power,
+  CheckCircle2,
+  AlertCircle
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion } from "motion/react";
 import { useOfficer } from "@/lib/useOfficer";
 import ApiClient from "@/lib/apiClient";
+import { toast } from "sonner";
 
 export function OfficerDashboard() {
   const { profile, logout } = useAuth();
-  const { reports, sites, loading } = useOfficer(profile?.assignedSiteId);
+  const { reports, sites, loading, refresh } = useOfficer(profile?.assignedSiteId);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [filter, setFilter] = useState<Report["status"] | "all">("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [toggling, setToggling] = useState(false);
+
+  const mySite = profile?.assignedSiteId ? sites.find(s => s.id === profile.assignedSiteId) : null;
+
+  const toggleSiteStatus = async () => {
+    if (!mySite || toggling) return;
+    setToggling(true);
+    const newStatus = mySite.status === 'ACTIVE' ? 'CLOSED' : 'ACTIVE';
+    try {
+      await ApiClient.updateSite(mySite.id, { status: newStatus });
+      toast.success(`Site is now ${newStatus}`);
+      await refresh();
+    } catch (error) {
+      toast.error("Failed to update site status");
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const filteredReports = reports.filter((r) => {
     const matchesFilter = filter === "all" || r.status === filter;
@@ -49,11 +71,29 @@ export function OfficerDashboard() {
           <h1 className="text-4xl font-black tracking-tighter mb-2 uppercase">
             Staff Field Station
           </h1>
-          <p className="text-muted-foreground">
-            {profile?.assignedSiteId
-              ? `Monitoring conservation efforts at: ${sites.find((s) => s.id === profile.assignedSiteId)?.name || "Assigned Site"}`
-              : "Overseeing regional conservation reports and community oversight."}
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-muted-foreground">
+              {profile?.assignedSiteId
+                ? `Monitoring conservation efforts at: ${sites.find((s) => s.id === profile.assignedSiteId)?.name || "Assigned Site"}`
+                : "Overseeing regional conservation reports and community oversight."}
+            </p>
+            {mySite && (
+              <Button
+                variant={mySite.status === 'ACTIVE' ? "outline" : "default"}
+                size="sm"
+                onClick={toggleSiteStatus}
+                disabled={toggling}
+                className={`rounded-full h-8 px-4 text-[10px] font-black uppercase tracking-widest gap-2 transition-all ${
+                  mySite.status === 'ACTIVE' 
+                    ? "border-green-200 text-green-600 hover:bg-green-50" 
+                    : "bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-200"
+                }`}
+              >
+                <Power className="w-3 h-3" />
+                {mySite.status === 'ACTIVE' ? "Site Active" : "Site Closed"}
+              </Button>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex gap-2">

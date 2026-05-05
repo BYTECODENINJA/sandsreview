@@ -126,6 +126,51 @@ export function ReportChat({ report }: ReportChatProps) {
           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">No official updates yet</p>
         )}
       </div>
+
+      {/* Reply Form - Restricted to Admin/Officer */}
+      {(profile?.role === 'admin' || profile?.role === 'officer') && (
+        <div className="pt-6 border-t border-slate-100">
+          <form onSubmit={handleSend} className="space-y-4">
+            <div className="relative">
+              <textarea
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Write an official response..."
+                className="w-full min-h-[100px] p-4 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-primary/20 text-sm resize-none"
+              />
+              <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                {photoPreview && (
+                  <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-white shadow-sm">
+                    <img src={photoPreview} className="w-full h-full object-cover" alt="preview" />
+                    <button 
+                      type="button" 
+                      onClick={clearPhoto}
+                      className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity"
+                    >
+                      <X className="w-4 h-4 text-white" />
+                    </button>
+                  </div>
+                )}
+                <label className="cursor-pointer p-2 hover:bg-white rounded-xl transition-colors">
+                  <Camera className="w-4 h-4 text-slate-400" />
+                  <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+                </label>
+                <Button 
+                  type="submit" 
+                  disabled={sending || (!newMessage.trim() && !photoFile)}
+                  size="sm"
+                  className="rounded-xl px-4 font-bold"
+                >
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
+              Responses are visible to the public and tagged as official updates
+            </p>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

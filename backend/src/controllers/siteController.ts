@@ -32,6 +32,14 @@ export const updateSite = asyncHandler(async (req: AuthRequest, res: Response) =
   const result = UpdateSiteSchema.safeParse(req.body);
   if (!result.success) return handleValidationError(res, result.error);
 
+  // If officer, ensure they are assigned to this site
+  if (req.userRole === 'officer') {
+    const site = await siteService.getSite(req.params.id);
+    if (site.assignedOfficerId !== req.userId) {
+      return sendError(res, HttpStatus.FORBIDDEN, 'You can only update your assigned site');
+    }
+  }
+
   let photoUrl = result.data.photoUrl;
   if (req.file) {
     photoUrl = await saveUploadedFile(req.file, 'sites');

@@ -37,7 +37,7 @@ import {
   Shield,
   Clock,
   CheckCircle2,
-  LayoutGrid
+  LayoutGrid,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SandSite, Report } from "@/types";
@@ -295,7 +295,7 @@ export function ReportSite() {
       try {
         const [sitesData, reportsData] = await Promise.all([
           ApiClient.listSites(),
-          ApiClient.listReports()
+          ApiClient.listReports(),
         ]);
         setAllSites(sitesData);
         setAllReports(reportsData);
@@ -314,30 +314,36 @@ export function ReportSite() {
     }
     setLoading(true);
     try {
-      const photoFile = formData.photoUrl && formData.photoUrl.startsWith("data:") 
-        ? dataURLtoFile(formData.photoUrl, "report.jpg") 
-        : null;
+      const photoFile =
+        formData.photoUrl && formData.photoUrl.startsWith("data:")
+          ? dataURLtoFile(formData.photoUrl, "report.jpg")
+          : null;
 
       await ApiClient.createReport(
         {
           ...formData,
           userName: formData.userName || "Anonymous",
-          siteId: formData.siteId === "GENERAL" || !formData.siteId ? null : formData.siteId,
-          siteName: formData.siteId && formData.siteId !== "GENERAL"
-            ? allSites.find(s => s.id === formData.siteId)?.name || "Unknown Site"
-            : "General Area",
+          siteId:
+            formData.siteId === "GENERAL" || !formData.siteId
+              ? null
+              : formData.siteId,
+          siteName:
+            formData.siteId && formData.siteId !== "GENERAL"
+              ? allSites.find((s) => s.id === formData.siteId)?.name ||
+                "Unknown Site"
+              : "General Area",
         },
-        photoFile,
+        photoFile || undefined,
       );
       toast.success("Feedback submitted. Thank you!");
-      
-      setFormData(prev => ({
+
+      setFormData((prev) => ({
         ...prev,
         subject: "",
         message: "",
         photoUrl: "",
       }));
-      
+
       const reportsData = await ApiClient.listReports();
       setAllReports(reportsData);
     } catch (error) {
@@ -354,55 +360,77 @@ export function ReportSite() {
     const bstr = atob(arr[1]);
     let n = bstr.length;
     const u8arr = new Uint8Array(n);
-    while (n--) { u8arr[n] = bstr.charCodeAt(n); }
+    while (n--) {
+      u8arr[n] = bstr.charCodeAt(n);
+    }
     return new File([u8arr], filename, { type: mime });
   };
 
-  const filteredReports = allReports.filter(r => {
+  const filteredReports = allReports.filter((r) => {
     if (activeTab === "all") return true;
     return r.category?.toLowerCase() === activeTab.toLowerCase();
   });
 
   return (
     <div className="min-h-screen bg-slate-50/50 py-12 px-4 md:px-8">
-      <div className="max-w-4xl mx-auto space-y-8">
-        
+      <div className=" mx-auto space-y-8">
         {/* Header & Filter */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-6 bg-white p-3 rounded-[2rem] border border-slate-100 shadow-sm">
           <div className="flex gap-2 p-1 bg-slate-50 rounded-2xl">
             {[
               { id: "all", label: "All Feedback", count: allReports.length },
-              { id: "project", label: "Site Reports", count: (allReports || []).filter(r => r.category === "PROJECT").length },
-              { id: "general", label: "General Inquiries", count: (allReports || []).filter(r => r.category === "GENERAL").length },
-            ].map(tab => (
+              {
+                id: "SITE",
+                label: "Site Reports",
+                count: (allReports || []).filter((r) => r.category === "SITE")
+                  .length,
+              },
+              {
+                id: "general",
+                label: "General Inquiries",
+                count: (allReports || []).filter(
+                  (r) => r.category === "GENERAL",
+                ).length,
+              },
+            ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-3 ${
-                  activeTab === tab.id 
-                    ? "bg-white text-makueni-blue shadow-sm ring-1 ring-slate-200" 
+                  activeTab === tab.id
+                    ? "bg-white text-makueni-blue shadow-sm ring-1 ring-slate-200"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                {tab.label} <span className="opacity-40 text-[9px] bg-slate-200/50 px-2 py-0.5 rounded-full">{tab.count}</span>
+                {tab.label}{" "}
+                <span className="opacity-40 text-[9px] bg-slate-200/50 px-2 py-0.5 rounded-full">
+                  {tab.count}
+                </span>
               </button>
             ))}
           </div>
           <div className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em] pr-6">
-            Makueni County Public Oversight Portal
+            Makueni Sand Authority Public Oversight Portal
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          
           {/* LEFT: Feed of existing reports */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-6 max-h-[calc(100vh-200px)] overflow-y-auto pr-6 custom-scrollbar">
             <AnimatePresence mode="popLayout">
               {filteredReports.map((report, idx) => {
-                const reportSite = report.siteId ? allSites.find(s => s.id === report.siteId) : null;
+                const reportSite = report.siteId
+                  ? allSites.find((s) => s.id === report.siteId)
+                  : null;
                 const feedbacks = report.feedbacks || [];
-                const hasOfficialResponse = feedbacks.some((f: any) => f.authorRole === 'admin' || f.authorRole === 'officer');
-                const officialResponses = feedbacks.filter((f: any) => f.authorRole === 'admin' || f.authorRole === 'officer');
+                const hasOfficialResponse = feedbacks.some(
+                  (f: any) =>
+                    f.authorRole === "admin" || f.authorRole === "officer",
+                );
+                const officialResponses = feedbacks.filter(
+                  (f: any) =>
+                    f.authorRole === "admin" || f.authorRole === "officer",
+                );
 
                 return (
                   <motion.div
@@ -416,46 +444,70 @@ export function ReportSite() {
                       {/* 1. Header: Avatar, Name, Badges */}
                       <div className="flex items-start gap-5">
                         <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 font-black text-xl shadow-inner border border-slate-100 shrink-0">
-                          {report.userName ? report.userName.charAt(0).toUpperCase() : 'A'}
+                          {report.userName
+                            ? report.userName.charAt(0).toUpperCase()
+                            : "A"}
                         </div>
                         <div className="flex-grow">
                           <div className="flex items-center gap-3 mb-1">
-                            <h3 className="text-lg font-black text-slate-900 tracking-tight">{report.userName}</h3>
+                            <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                              {report.userName}
+                            </h3>
                             {hasOfficialResponse && (
                               <div className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-green-100">
                                 <CheckCircle2 className="w-3 h-3" /> Responded
                               </div>
                             )}
                             <div className="px-3 py-1 bg-makueni-blue/10 text-makueni-blue rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 border border-makueni-blue/20">
-                              <LayoutGrid className="w-3 h-3" /> {report.category || 'PROJECT'}
+                              <LayoutGrid className="w-3 h-3" />{" "}
+                              {report.category || "SITE"}
                             </div>
                           </div>
                           <div className="flex items-center gap-2 text-slate-400 text-[11px] font-black uppercase tracking-widest">
                             <Clock className="w-3.5 h-3.5" />
-                            {new Date(report.createdAt).toLocaleDateString("en-GB", { day: 'numeric', month: 'short', year: 'numeric' })}, {new Date(report.createdAt).toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit', hour12: true })}
+                            {new Date(report.createdAt).toLocaleDateString(
+                              "en-GB",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )}
+                            ,{" "}
+                            {new Date(report.createdAt).toLocaleTimeString(
+                              "en-GB",
+                              {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                hour12: true,
+                              },
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      {/* 2. Project Context Box (Makueni Blue Border) */}
+                      {/* 2. Site Context Box (Makueni Blue Border) */}
                       {reportSite && (
                         <div className="bg-makueni-blue/5 border-l-[6px] border-makueni-blue rounded-2xl p-8 space-y-5">
                           <div className="flex items-center gap-2 text-[10px] font-black text-makueni-blue uppercase tracking-[0.2em]">
-                            <LayoutGrid className="w-4 h-4" /> Project Reference
+                            <LayoutGrid className="w-4 h-4" /> Site Reference
                           </div>
                           <div className="space-y-4">
-                            <Link 
+                            <Link
                               to={`/sites/${reportSite.id}`}
                               className="text-xl font-black text-slate-900 hover:text-makueni-blue transition-colors flex items-center gap-2 tracking-tight"
                             >
-                              {reportSite.name} <ArrowRight className="w-5 h-5 -rotate-45" />
+                              {reportSite.name}{" "}
+                              <ArrowRight className="w-5 h-5 -rotate-45" />
                             </Link>
                             <div className="flex flex-wrap items-center gap-4">
                               <div className="px-4 py-1.5 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-green-600"></div> Active Oversight
+                                <div className="w-2 h-2 rounded-full bg-green-600"></div>{" "}
+                                Active Oversight
                               </div>
                               <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Shield className="w-3.5 h-3.5" /> {reportSite.location} • Makueni
+                                <Shield className="w-3.5 h-3.5" />{" "}
+                                {reportSite.location} • Makueni
                               </div>
                             </div>
                           </div>
@@ -477,7 +529,8 @@ export function ReportSite() {
                         <div className="bg-green-50/50 border-l-[6px] border-green-600 rounded-2xl p-8 space-y-5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 text-[10px] font-black text-green-800 uppercase tracking-[0.2em]">
-                              <ArrowLeft className="w-4 h-4 rotate-90" /> Official Response
+                              <ArrowLeft className="w-4 h-4 rotate-90" />{" "}
+                              Official Response
                             </div>
                           </div>
                           <div className="space-y-6 text-slate-600 text-base leading-relaxed font-medium">
@@ -486,9 +539,9 @@ export function ReportSite() {
                                 <p>{resp.message}</p>
                                 {resp.photoUrl && (
                                   <div className="rounded-2xl overflow-hidden border-4 border-white shadow-xl ring-1 ring-slate-100 max-w-lg">
-                                    <img 
+                                    <img
                                       src={ApiClient.getAssetUrl(resp.photoUrl)}
-                                      className="w-full h-64 object-cover" 
+                                      className="w-full h-64 object-cover"
                                       alt="feedback"
                                     />
                                   </div>
@@ -504,29 +557,31 @@ export function ReportSite() {
 
                       {/* 5. Citizen Reports Assets (If any) */}
                       {report.photoUrl && (
-                         <div className="rounded-[2.5rem] overflow-hidden border-8 border-white shadow-2xl ring-1 ring-slate-100">
-                           <img 
-                             src={ApiClient.getAssetUrl(report.photoUrl)}
-                             className="w-full h-96 object-cover" 
-                             alt="evidence"
-                           />
-                         </div>
+                        <div className="rounded-[2.5rem] overflow-hidden border-8 border-white shadow-2xl ring-1 ring-slate-100">
+                          <img
+                            src={ApiClient.getAssetUrl(report.photoUrl)}
+                            className="w-full h-96 object-cover"
+                            alt="evidence"
+                          />
+                        </div>
                       )}
                     </div>
                   </motion.div>
                 );
               })}
             </AnimatePresence>
-            
+
             {(filteredReports || []).length === 0 && (
               <div className="text-center py-24 bg-white/40 rounded-[3rem] border-2 border-dashed border-slate-200">
-                <p className="text-slate-400 font-black text-xs uppercase tracking-[0.2em]">No feedback entries found in this sector</p>
+                <p className="text-slate-400 font-black text-xs uppercase tracking-[0.2em]">
+                  No feedback entries found in this sector
+                </p>
               </div>
             )}
           </div>
 
           {/* RIGHT: Submission Form */}
-          <div className="lg:col-span-5 sticky top-28">
+          <div className="lg:col-span-5 sticky top-28 max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar pr-2">
             <Card className="rounded-[2.5rem] border-none shadow-2xl shadow-makueni-blue/10 overflow-hidden bg-white">
               <CardHeader className="p-10 pb-6 bg-slate-50/50 border-b border-slate-50">
                 <div className="flex items-center gap-4 mb-3">
@@ -537,48 +592,94 @@ export function ReportSite() {
                     <CardTitle className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
                       Share Feedback
                     </CardTitle>
-                    <p className="text-[10px] font-black text-makueni-blue uppercase tracking-widest">Public Contribution</p>
+                    <p className="text-[10px] font-black text-makueni-blue uppercase tracking-widest">
+                      Public Contribution
+                    </p>
                   </div>
                 </div>
                 <CardDescription className="text-slate-500 text-sm leading-relaxed font-medium">
-                  Contribute to the transparency of sand harvesting in Makueni. Share your observations or concerns.
+                  Contribute to the transparency of sand harvesting in Makueni.
+                  Share your observations or concerns.
                 </CardDescription>
               </CardHeader>
 
               <CardContent className="p-10 space-y-8">
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1 flex items-center gap-2">
-                      Subject <span className="text-makueni-blue font-black">*</span>
+                      Subject{" "}
+                      <span className="text-makueni-blue font-black">*</span>
                     </Label>
                     <Input
                       placeholder="Brief subject"
                       value={formData.subject}
-                      onChange={e => setFormData({ ...formData, subject: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, subject: e.target.value })
+                      }
                       className="rounded-2xl bg-slate-50 border-none h-14 focus:ring-makueni-blue font-black text-slate-900 px-5 shadow-inner uppercase tracking-tight"
                       required
                     />
                   </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1">
+                        Your Name
+                      </Label>
+                      <Input
+                        placeholder="Optional"
+                        value={formData.userName}
+                        onChange={(e) =>
+                          setFormData({ ...formData, userName: e.target.value })
+                        }
+                        className="rounded-2xl bg-slate-50 border-none h-12 focus:ring-makueni-blue font-black text-slate-900 px-5 shadow-inner"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1">
+                        Phone Number
+                      </Label>
+                      <Input
+                        placeholder="Optional"
+                        value={formData.phone}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: e.target.value })
+                        }
+                        className="rounded-2xl bg-slate-50 border-none h-12 focus:ring-makueni-blue font-black text-slate-900 px-5 shadow-inner"
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black text-slate-800 uppercase tracking-widest ml-1 flex items-center gap-2">
-                      Message <span className="text-makueni-blue font-black">*</span>
+                      Message{" "}
+                      <span className="text-makueni-blue font-black">*</span>
                     </Label>
                     <Textarea
                       placeholder="Describe your feedback..."
                       className="min-h-[140px] rounded-[1.5rem] bg-slate-50 border-none resize-none focus:ring-makueni-blue text-slate-700 leading-relaxed p-5 font-medium shadow-inner"
                       value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, message: e.target.value })
+                      }
                       required
                     />
                   </div>
 
                   <div className="pt-4 space-y-4">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Related Site (Optional)</Label>
+                      <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                        Related Site (Optional)
+                      </Label>
                       <Select
-                        onValueChange={(val) => setFormData({ ...formData, siteId: val === 'GENERAL' ? '' : val, category: val && val !== 'GENERAL' ? "PROJECT" : "GENERAL" })}
+                        onValueChange={(val) =>
+                          setFormData({
+                            ...formData,
+                            siteId: val === "GENERAL" ? "" : val,
+                            category:
+                              val && val !== "GENERAL" ? "SITE" : "GENERAL",
+                          })
+                        }
                         value={formData.siteId}
                       >
                         <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50 shadow-inner text-xs font-bold uppercase tracking-widest">
@@ -587,17 +688,23 @@ export function ReportSite() {
                         <SelectContent className="rounded-2xl border-slate-100 shadow-2xl">
                           <SelectItem value="GENERAL">General/None</SelectItem>
                           {allSites.map((s) => (
-                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                            <SelectItem key={s.id} value={s.id}>
+                              {s.name}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Photo Evidence</Label>
+                      <Label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                        Photo Evidence
+                      </Label>
                       <PhotoInput
                         value={formData.photoUrl}
-                        onChange={(url) => setFormData({ ...formData, photoUrl: url })}
+                        onChange={(url) =>
+                          setFormData({ ...formData, photoUrl: url })
+                        }
                       />
                     </div>
                   </div>
@@ -619,18 +726,18 @@ export function ReportSite() {
               </CardContent>
             </Card>
           </div>
-
         </div>
 
-          <div className="text-center pt-8">
-            <button 
-              onClick={() => navigate(-1)}
-              className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hover:text-makueni-blue transition-all flex items-center gap-3 mx-auto group"
-            >
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
-            </button>
-          </div>
-        </div>
+        {/*  <div className="text-center pt-8">
+         <button
+            onClick={() => navigate(-1)}
+            className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] hover:text-makueni-blue transition-all flex items-center gap-3 mx-auto group"
+          >
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />{" "}
+            Back to Dashboard
+          </button>
+        </div> */}
       </div>
-    );
-  }
+    </div>
+  );
+}

@@ -33,6 +33,7 @@ export const UpdateUserSchema = z.object({
   assignedLocation: z.string().max(255).optional().nullable(),
   assignedSiteId: z.string().min(1).optional().nullable(),
   isActive: z.boolean().optional(),
+  password: z.string().min(8).optional(),
 });
 
 // Site Schemas
