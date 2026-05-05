@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* Leaflet specific overrides */
+.leaflet-container {
+  z-index: 10;
+}
+.custom-leaflet-icon {
+  background: transparent;
+  border: none;
+}
 
 @theme {
   --color-primary: #facc15;

@@ -13,6 +13,7 @@ import { SITE_STATUSES, SITE_CONDITIONS } from "@/constants";
 import { MapPin, Calendar, ArrowRight, AlertCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
+import { OpenMap } from "@/components/OpenMap";
 
 export function Dashboard() {
   const { sites, loading } = useSites();
@@ -152,35 +153,7 @@ export function Dashboard() {
       {/* Map Section */}
       <div className="mt-16 rounded-3xl overflow-hidden shadow-2xl border-4 border-white relative group">
         <div className="h-[500px] w-full bg-slate-100 relative">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d510524.3204918714!2d37.38725835!3d-2.0227187!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x18258384f5f58383%3A0x6d6d6d6d6d6d6d6d!2sMakueni%20County%2C%20Kenya!5e0!3m2!1sen!2ske!4v1620000000000!5m2!1sen!2ske"
-            width="100%"
-            height="100%"
-            style={{ border: 0 }}
-            allowFullScreen
-            loading="lazy"
-            className="grayscale hover:grayscale-0 transition-all duration-700"
-          ></iframe>
-          {/* Mock Markers */}
-          {sites.map((site, i) => (
-            <div
-              key={site.id}
-              className="absolute z-20 pointer-events-none"
-              style={{
-                top: `${30 + ((i * 10) % 40)}%`,
-                left: `${20 + ((i * 15) % 60)}%`,
-              }}
-            >
-              <div className="relative group/marker pointer-events-auto cursor-pointer">
-                <div
-                  className={`h-4 w-4 rounded-full border-2 border-white shadow-lg ${SITE_STATUSES.find((s) => s.value === site.status)?.color.split(" ")[0]}`}
-                ></div>
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover/marker:opacity-100 transition-all whitespace-nowrap bg-slate-900 text-white text-xs font-bold py-1 px-3 rounded-lg shadow-xl">
-                  {site.name}
-                </div>
-              </div>
-            </div>
-          ))}
+          <OpenMap sites={sites} interactive={true} />
         </div>
       </div>
     </div>

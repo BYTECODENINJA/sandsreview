@@ -53,8 +53,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import ReactMapGl, { Marker, NavigationControl } from "react-map-gl/mapbox";
-import "mapbox-gl/dist/mapbox-gl.css";
+import { OpenMap } from "@/components/OpenMap";
 import { useAdmin } from "@/lib/useAdmin";
 import ApiClient from "@/lib/apiClient";
 import { locationApi, County, Constituency, Ward } from "@/lib/locationApi";
@@ -177,7 +176,7 @@ export function AdminManageSites() {
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "";
+
   const officers = users.filter((user: any) => user.role === "officer");
 
   /* ── location dropdowns ── */
@@ -570,49 +569,14 @@ export function AdminManageSites() {
                     <MapIcon className="w-5 h-5 text-primary" /> Pin Site
                     Location
                   </Label>
-                  {MAPBOX_TOKEN ? (
-                    <div className="h-[420px] w-full rounded-2xl overflow-hidden border-2 border-slate-100 shadow-inner">
-                      <ReactMapGl
-                        mapboxAccessToken={MAPBOX_TOKEN}
-                        initialViewState={{
-                          longitude: 37.625,
-                          latitude: -1.8,
-                          zoom: 8,
-                        }}
-                        mapStyle="mapbox://styles/mapbox/streets-v12"
-                        onClick={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            lat: e.lngLat.lat,
-                            lng: e.lngLat.lng,
-                          }))
-                        }
-                      >
-                        <NavigationControl />
-                        <Marker
-                          longitude={form.lng}
-                          latitude={form.lat}
-                          color="#facc15"
-                        />
-                      </ReactMapGl>
-                    </div>
-                  ) : (
-                    <div className="h-[420px] w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-400">
-                      <MapIcon className="w-10 h-10 text-slate-300" />
-                      <p className="text-sm font-semibold text-slate-500">
-                        Map unavailable
-                      </p>
-                      <p className="text-xs text-center px-8">
-                        Add a{" "}
-                        <code className="bg-slate-100 px-1 rounded">
-                          VITE_MAPBOX_TOKEN
-                        </code>{" "}
-                        to your{" "}
-                        <code className="bg-slate-100 px-1 rounded">.env</code>{" "}
-                        file to enable the interactive map.
-                      </p>
-                    </div>
-                  )}
+                  <div className="h-[420px] w-full rounded-2xl overflow-hidden border-2 border-slate-100 shadow-inner">
+                    <OpenMap
+                      sites={[]}
+                      interactive={true}
+                      selectedLocation={{ lat: form.lat, lng: form.lng }}
+                      onLocationSelect={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))}
+                    />
+                  </div>
                   <p className="text-xs text-muted-foreground text-center">
                     Click on the map to drop the pin, or enter coordinates
                     manually.
@@ -954,40 +918,14 @@ export function AdminManageSites() {
                     <MapIcon className="w-5 h-5 text-primary" /> Pin Site
                     Location
                   </Label>
-                  {MAPBOX_TOKEN ? (
-                    <div className="h-[420px] w-full rounded-2xl overflow-hidden border-2 border-slate-100 shadow-inner">
-                      <ReactMapGl
-                        mapboxAccessToken={MAPBOX_TOKEN}
-                        initialViewState={{
-                          longitude: form.lng,
-                          latitude: form.lat,
-                          zoom: 8,
-                        }}
-                        mapStyle="mapbox://styles/mapbox/streets-v12"
-                        onClick={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            lat: e.lngLat.lat,
-                            lng: e.lngLat.lng,
-                          }))
-                        }
-                      >
-                        <NavigationControl />
-                        <Marker
-                          longitude={form.lng}
-                          latitude={form.lat}
-                          color="#facc15"
-                        />
-                      </ReactMapGl>
-                    </div>
-                  ) : (
-                    <div className="h-[420px] w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-400">
-                      <MapIcon className="w-10 h-10 text-slate-300" />
-                      <p className="text-sm font-semibold text-slate-500">
-                        Map unavailable
-                      </p>
-                    </div>
-                  )}
+                  <div className="h-[420px] w-full rounded-2xl overflow-hidden border-2 border-slate-100 shadow-inner">
+                    <OpenMap
+                      sites={[]}
+                      interactive={true}
+                      selectedLocation={{ lat: form.lat, lng: form.lng }}
+                      onLocationSelect={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))}
+                    />
+                  </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">

@@ -11,22 +11,7 @@ import {
 } from "lucide-react";
 import { useAdmin } from "@/lib/useAdmin";
 
-// Lazily import map components only when a token is present
-let ReactMapGl: any = null;
-let MapMarker: any = null;
-let NavigationControl: any = null;
-
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
-
-if (MAPBOX_TOKEN) {
-  // Dynamic import to avoid crashing when no token exists
-  import("react-map-gl/mapbox").then((mod) => {
-    ReactMapGl = mod.default;
-    MapMarker = mod.Marker;
-    NavigationControl = mod.NavigationControl;
-  });
-  import("mapbox-gl/dist/mapbox-gl.css");
-}
+import { OpenMap } from "@/components/OpenMap";
 
 export function AdminOverview() {
   const { sites, reports } = useAdmin();
@@ -101,7 +86,7 @@ export function AdminOverview() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="h-[400px] w-full relative">
-              <SitesMap sites={sites} token={MAPBOX_TOKEN} />
+              <OpenMap sites={sites} />
             </div>
           </CardContent>
         </Card>
@@ -171,128 +156,4 @@ export function AdminOverview() {
   );
 }
 
-/* ── Map sub-component — renders either Mapbox or a styled fallback ── */
-function SitesMap({
-  sites,
-  token,
-}: {
-  sites: any[];
-  token: string | undefined;
-}) {
-  const [mapReady, setMapReady] = React.useState(false);
-  const [MapComponents, setMapComponents] = React.useState<{
-    Map: any;
-    Marker: any;
-    NavControl: any;
-  } | null>(null);
 
-  React.useEffect(() => {
-    if (!token) return;
-    Promise.all([
-      import("react-map-gl/mapbox"),
-      import("mapbox-gl/dist/mapbox-gl.css" as any),
-    ])
-      .then(([mod]) => {
-        setMapComponents({
-          Map: mod.default,
-          Marker: mod.Marker,
-          NavControl: mod.NavigationControl,
-        });
-        setMapReady(true);
-      })
-      .catch(() => {
-        // Map failed to load — show fallback
-      });
-  }, [token]);
-
-  if (!token) {
-    return (
-      <div className="h-full w-full bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center gap-4 text-slate-500">
-        <MapIcon className="w-14 h-14 text-slate-300" />
-        <p className="text-lg font-semibold">Map not configured</p>
-        <p className="text-sm text-center px-8 max-w-md">
-          To enable the interactive map, add your Mapbox token to the
-          environment file:
-          <br />
-          <code className="mt-2 inline-block bg-white/70 px-3 py-1 rounded-lg text-slate-700 font-mono text-xs">
-            VITE_MAPBOX_TOKEN=pk.your_token_here
-          </code>
-        </p>
-        {/* Static dot map fallback */}
-        <div className="mt-4 grid grid-cols-4 gap-3">
-          {sites.map((site, i) => (
-            <div
-              key={site.id || i}
-              className="flex items-center gap-2 bg-white/60 px-3 py-2 rounded-xl text-xs shadow-sm"
-            >
-              <div
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  site.condition === "safe"
-                    ? "bg-emerald-500"
-                    : site.condition === "risky"
-                      ? "bg-amber-500"
-                      : "bg-red-500"
-                }`}
-              />
-              <span className="truncate font-medium text-slate-700">
-                {site.name}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (!mapReady || !MapComponents) {
-    return (
-      <div className="h-full w-full bg-slate-100 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
-      </div>
-    );
-  }
-
-  const { Map, Marker, NavControl } = MapComponents;
-
-  return (
-    <Map
-      mapboxAccessToken={token}
-      initialViewState={{ longitude: 37.625, latitude: -1.8, zoom: 7 }}
-      mapStyle="mapbox://styles/mapbox/light-v11"
-      interactive={true}
-      style={{ width: "100%", height: "100%" }}
-    >
-      <NavControl position="bottom-right" />
-      {sites.map((site) => {
-        // Use saved coordinates, or a deterministic fallback based on ID so markers don't "jitter"
-        const seed = site.id
-          .split("")
-          .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-        const lng =
-          (site as any).lng ?? 37.625 + ((seed % 100) / 100 - 0.5) * 1.5;
-        const lat =
-          (site as any).lat ?? -1.8 + ((seed % 100) / 100 - 0.5) * 1.5;
-        return (
-          <Marker key={site.id} longitude={lng} latitude={lat} anchor="bottom">
-            <div className="group relative cursor-pointer">
-              <div
-                className={`p-2 rounded-full shadow-lg border-2 border-white ${
-                  site.condition === "safe"
-                    ? "bg-emerald-500"
-                    : site.condition === "risky"
-                      ? "bg-amber-500"
-                      : "bg-red-500"
-                }`}
-              >
-                <MapPin className="h-4 w-4 text-white" />
-              </div>
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max px-3 py-1 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                {site.name} ({site.condition.toUpperCase()})
-              </div>
-            </div>
-          </Marker>
-        );
-      })}
-    </Map>
-  );
-}
