@@ -438,16 +438,11 @@ export function ReportSite() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: idx * 0.05 }}
-                    className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
+                    className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden "
                   >
                     <div className="p-10 space-y-8">
                       {/* 1. Header: Avatar, Name, Badges */}
                       <div className="flex items-start gap-5">
-                        <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 font-black text-xl shadow-inner border border-slate-100 shrink-0">
-                          {report.userName
-                            ? report.userName.charAt(0).toUpperCase()
-                            : "A"}
-                        </div>
                         <div className="flex-grow">
                           <div className="flex items-center gap-3 mb-1">
                             <h3 className="text-lg font-black text-slate-900 tracking-tight">

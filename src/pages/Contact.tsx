@@ -109,12 +109,14 @@ export function Contact() {
                   <Mail className="text-primary h-6 w-6" />
                 </div>
                 <a
-                  href="mailto:info@makuenisand.go.ke"
+                  href="mailto:info@makuenisandauthority.go.ke
+"
                   className="text-slate-300 mt-1"
                 >
                   <div>
                     <h3 className="font-bold text-white text-lg">Email</h3>
-                    info@makuenisand.go.ke
+                   info@makuenisandauthority.go.ke
+
                   </div>{" "}
                 </a>
               </div>

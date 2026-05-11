@@ -76,6 +76,7 @@ export function Navbar() {
             </span>
           </Link>
 
+          {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-10">
             {NAV_LINKS.map(({ to, label }) => (
               <Link
@@ -104,68 +105,62 @@ export function Navbar() {
 
           {/* Desktop Right Actions */}
           <div className="hidden lg:flex items-center gap-3">
-            {/* {profile ? (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-makueni-blue transition-colors"
-                    >
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage alt={profile.name} />
-                        <AvatarFallback className="bg-makueni-blue/10 text-makueni-blue font-bold text-sm">
-                          {profile.name[0]}
-                        </AvatarFallback>
-                      </Avatar>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    className="w-52 rounded-xl p-1.5"
-                    align="end"
+            {profile ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="h-10 w-10 rounded-full p-0 border border-slate-200 hover:border-makueni-blue transition-colors"
                   >
-                    <DropdownMenuLabel className="px-2 py-1.5">
-                      <p className="text-sm font-bold">{profile.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {profile.email}
-                      </p>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage alt={profile.name} />
+                      <AvatarFallback className="bg-makueni-blue/10 text-makueni-blue font-bold text-sm">
+                        {profile.name[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-52 rounded-xl p-1.5" align="end">
+                  <DropdownMenuLabel className="px-2 py-1.5">
+                    <p className="text-sm font-bold">{profile.name}</p>
+                    <p className="text-xs text-muted-foreground">{profile.email}</p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => navigate("/dashboard")}
+                    className="rounded-lg cursor-pointer"
+                  >
+                    <LayoutDashboard className="mr-2 h-4 w-4" /> Sites
+                  </DropdownMenuItem>
+                  {roleLinks.map(({ to, label, icon: Icon }) => (
                     <DropdownMenuItem
-                      onClick={() => navigate("/dashboard")}
+                      key={to}
+                      onClick={() => navigate(to)}
                       className="rounded-lg cursor-pointer"
                     >
-                      <LayoutDashboard className="mr-2 h-4 w-4" /> Sites
+                      <Icon className="mr-2 h-4 w-4" /> {label}
                     </DropdownMenuItem>
-                    {roleLinks.map(({ to, label, icon: Icon }) => (
-                      <DropdownMenuItem
-                        key={to}
-                        onClick={() => navigate(to)}
-                        className="rounded-lg cursor-pointer"
-                      >
-                        <Icon className="mr-2 h-4 w-4" /> {label}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={async () => {
-                        await logout();
-                        navigate("/", { replace: true });
-                      }}
-                      className="rounded-lg cursor-pointer text-red-600 focus:text-red-600"
-                    >
-                      <LogOut className="mr-2 h-4 w-4" /> Sign Out
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) :  (  )}*/}
-            <Button
-              onClick={() => navigate("/login")}
-              className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6 bg-makueni-blue hover:bg-makueni-blue/90 text-white shadow-lg shadow-makueni-blue/20"
-            >
-              Staff Login
-            </Button>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      await logout();
+                      navigate("/", { replace: true });
+                    }}
+                    className="rounded-lg cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" /> Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                onClick={() => navigate("/login")}
+                className="h-10 font-bold uppercase tracking-widest text-xs rounded-xl px-6 bg-makueni-blue hover:bg-makueni-blue/90 text-white shadow-lg shadow-makueni-blue/20"
+              >
+                Staff Login
+              </Button>
+            )}
           </div>
 
           {/* Hamburger (mobile only) */}
@@ -199,8 +194,9 @@ export function Navbar() {
             </AnimatePresence>
           </button>
         </div>
-        {/* Makueni Blue Bar - Full Width */}
-        <div className="h-1 w-full bg-makueni-blue"></div>
+
+        {/* Makueni Blue Bar */}
+        <div className="h-1 w-full bg-makueni-blue" />
       </header>
 
       {/* ── Mobile Backdrop ──────────────────────────────────────── */}
@@ -226,12 +222,7 @@ export function Navbar() {
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{
-              type: "spring",
-              stiffness: 320,
-              damping: 32,
-              mass: 0.8,
-            }}
+            transition={{ type: "spring", stiffness: 320, damping: 32, mass: 0.8 }}
             className="fixed top-0 right-0 h-screen w-[80%] max-w-[320px] z-50 bg-white shadow-2xl flex flex-col lg:hidden"
           >
             {/* Drawer Header */}
@@ -290,7 +281,7 @@ export function Navbar() {
                 </>
               )}
 
-              {/* Login / User — sits right below the last link */}
+              {/* Auth Section */}
               <div className="pt-4 space-y-3">
                 {profile ? (
                   <>
@@ -325,11 +316,10 @@ export function Navbar() {
                 ) : (
                   <Button
                     onClick={() => {
-                      navigate("/login");
                       setIsOpen(false);
+                      navigate("/login");
                     }}
-                    variant="secondary"
-                    className="w-full h-12 font-bold text-sm uppercase tracking-widest rounded-xl"
+                    className="w-full h-11 font-bold uppercase tracking-widest text-xs rounded-xl bg-white hover:bg-white/90 text-makueni-blue shadow-lg shadow-makueni-blue/20"
                   >
                     Staff Login
                   </Button>

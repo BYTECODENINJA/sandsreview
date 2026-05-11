@@ -65,10 +65,11 @@ export function OfficerDashboard() {
   }
 
   return (
-    <div className="container mx-auto py-12 px-4 md:px-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
+    <div className="min-h-screen bg-slate-50/30">
+      <div className="container mx-auto py-12 px-4 md:px-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12 bg-white p-8 md:px-10 rounded-[2.5rem] shadow-sm border border-slate-100">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter mb-2 uppercase">
+          <h1 className="text-4xl font-black tracking-tighter mb-2 uppercase text-makueni-blue">
             Staff Field Station
           </h1>
           <div className="flex flex-wrap items-center gap-4">
@@ -126,10 +127,10 @@ export function OfficerDashboard() {
         <div className="lg:col-span-1 space-y-6">
           <div className="flex flex-col gap-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
               <Input
                 placeholder="Search reports..."
-                className="pl-10 rounded-2xl border-none shadow-sm"
+                className="pl-12 rounded-full border-2 border-slate-100 shadow-none h-14 bg-white text-base focus-visible:ring-primary/20"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -160,10 +161,10 @@ export function OfficerDashboard() {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <Card
-                  className={`cursor-pointer transition-all border-none shadow-sm hover:shadow-md rounded-3xl overflow-hidden ${
+                  className={`cursor-pointer transition-all border-2 shadow-sm hover:shadow-md rounded-[2rem] overflow-hidden ${
                     selectedReport?.id === report.id
-                      ? "ring-2 ring-primary"
-                      : ""
+                      ? "border-primary bg-primary/5"
+                      : "border-transparent bg-white hover:border-slate-200"
                   }`}
                   onClick={() => setSelectedReport(report)}
                 >
@@ -207,8 +208,9 @@ export function OfficerDashboard() {
               </motion.div>
             ))}
             {filteredReports.length === 0 && (
-              <div className="text-center py-12 bg-white rounded-3xl border-2 border-dashed">
-                <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">
+              <div className="text-center py-16 bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
+                <AlertCircle className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+                <p className="text-slate-400 font-black uppercase tracking-widest text-xs">
                   No reports found
                 </p>
               </div>
@@ -260,9 +262,9 @@ export function OfficerDashboard() {
               </Card>
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center bg-slate-50 rounded-3xl border-2 border-dashed p-12 text-center">
-              <div className="p-6 bg-white rounded-full shadow-sm mb-6">
-                <MessageSquare className="h-12 w-12 text-primary" />
+            <div className="h-full min-h-[500px] flex flex-col items-center justify-center bg-white rounded-[3rem] border-2 border-dashed border-slate-200 p-12 text-center shadow-sm">
+              <div className="p-8 bg-slate-50 rounded-full mb-6">
+                <MessageSquare className="h-12 w-12 text-slate-300" />
               </div>
               <h3 className="text-2xl font-black tracking-tighter uppercase mb-2">
                 Select a Report
@@ -275,6 +277,7 @@ export function OfficerDashboard() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

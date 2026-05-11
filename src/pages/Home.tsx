@@ -89,7 +89,7 @@ export function Home() {
               className="w-full h-full object-cover scale-105"
             />
             {/* Dark Blue Overlay - Stronger on the left */}
-            <div className="absolute inset-0 bg-makueni-blue opacity-70"></div>
+            <div className="absolute inset-0 bg-makueni-blue/90 opacity-60"></div>
             {/* <div className="absolute inset-0 bg-gradient-to-r from-makueni-blue/95 via-makueni-blue/60 to-transparent"></div> */}
           </motion.div>
         </AnimatePresence>
@@ -210,6 +210,66 @@ export function Home() {
               </Button>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Partners Section */}
+      <section className="py-16 bg-slate-50 border-t border-slate-100">
+        <div className="container mx-auto px-4 md:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <h2 className="text-3xl font-light text-slate-800 uppercase tracking-widest flex items-center justify-center gap-4">
+              Our{" "}
+              <span className="font-bold border-b-2 border-makueni-gold pb-1">
+                Partners
+              </span>
+            </h2>
+          </div>
+          <div className="flex flex-wrap justify-center items-center gap-16 md:gap-20">
+            {[
+              {
+                name: "Water Resources Authority",
+                image: "/logos/wra.png",
+                url: "https://wra.go.ke",
+              },
+              {
+                name: "Sand Dams Worldwide",
+                image: "/logos/imgi.jpg",
+                url: "https://www.sanddamsworldwide.org.uk",
+              },
+              {
+                name: "National Environment Management Authority",
+                image: "/logos/nema.jpg",
+                url: "https://www.nema.go.ke",
+              },
+              {
+                name: "Africa Sand Dam Foundation",
+                image: "/logos/Africe.jpg",
+                url: "https://www.facebook.com/asdfKenya/",
+              },
+            ].map((partner, i) => (
+              <a
+                key={i}
+                href={partner.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col items-center text-center gap-4 hover:-translate-y-1 transition-transform"
+              >
+                <div className="h-20 w-32 md:h-24 md:w-40 flex items-center justify-center bg-slate-200 rounded-2xl p-4 shadow-sm border border-slate-100 group-hover:shadow-md transition-shadow">
+                  <img
+                    src={partner.image}
+                    alt={partner.name}
+                    className="max-h-full max-w-full object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
+                <span className="text-xs font-bold text-slate-600 max-w-[140px] group-hover:text-makueni-blue transition-colors leading-tight">
+                  {partner.name}
+                </span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
     </div>

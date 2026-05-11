@@ -3,7 +3,7 @@ import multer from 'multer';
 import * as reportController from '../controllers/reportController.js';
 import { authMiddleware, requireStaff, requireAdmin } from '../middleware/auth.js';
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
 const router = Router();
 
 // Public/Protected
