@@ -8,6 +8,7 @@ import {
 import { reportService } from '../services/reportService.js';
 import { saveUploadedFile } from '../utils/fileUpload.js';
 import { AuthRequest } from '../middleware/errors.js';
+import { activityService } from '../services/activityService.js';
 
 export const listReports = asyncHandler(async (req: any, res: Response) => {
   // Use req.user if available, otherwise just list
@@ -67,6 +68,19 @@ export const addFeedback = asyncHandler(async (req: AuthRequest, res: Response) 
     result.data.message,
     photoUrl
   );
+
+  const report = await reportService.getReport(req.params.id);
+  await activityService.logActivity({
+    userId: req.userId,
+    userName: req.userName || 'Anonymous',
+    userRole: req.userRole,
+    action: 'REPORT_FEEDBACK',
+    entityType: 'REPORT',
+    entityId: req.params.id,
+    siteId: report.siteId,
+    siteName: report.siteName,
+    details: `Responded to report: ${report.subject || report.siteName}`,
+  });
 
   return sendSuccess(res, feedback, HttpStatus.CREATED);
 });

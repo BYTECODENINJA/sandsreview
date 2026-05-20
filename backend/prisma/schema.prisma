@@ -24,9 +24,32 @@ model User {
   reports          Report[]
   sessions         Session[]
   assignedSites    Site[]     @relation("SiteOfficer")
+  activityLogs     ActivityLog[]
 
   @@index([email])
   @@index([role])
+}
+
+model ActivityLog {
+  id              String   @id @default(cuid())
+  userId          String?
+  userName        String   @db.VarChar(100)
+  userRole        String   @db.VarChar(50)
+  action          String   @db.VarChar(80)
+  entityType      String?  @db.VarChar(80)
+  entityId        String?
+  siteId          String?
+  siteName        String?  @db.VarChar(255)
+  details         String?  @db.Text
+  durationSeconds Int?
+  createdAt       DateTime @default(now())
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([userRole])
+  @@index([action])
+  @@index([siteId])
+  @@index([createdAt])
 }
 
 model Session {

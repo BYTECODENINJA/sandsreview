@@ -85,3 +85,18 @@ export interface ContactSubmission {
   status?: string;
   createdAt?: number;
 }
+
+export interface ActivityLog {
+  id: string;
+  userId?: string | null;
+  userName: string;
+  userRole: UserRole;
+  action: 'LOGIN' | 'LOGOUT' | 'REPORT_FEEDBACK' | 'SITE_STATUS_UPDATE' | 'SITE_UPDATE' | string;
+  entityType?: string | null;
+  entityId?: string | null;
+  siteId?: string | null;
+  siteName?: string | null;
+  details?: string | null;
+  durationSeconds?: number | null;
+  createdAt: number;
+}

@@ -1,9 +1,10 @@
 import { Response } from 'express';
-import { asyncHandler, sendSuccess, handleValidationError, HttpStatus } from '../utils/response.js';
+import { asyncHandler, sendSuccess, sendError, handleValidationError, HttpStatus } from '../utils/response.js';
 import { CreateSiteSchema, UpdateSiteSchema } from '../utils/validators.js';
 import { siteService } from '../services/siteService.js';
 import { saveUploadedFile } from '../utils/fileUpload.js';
 import { AuthRequest } from '../middleware/errors.js';
+import { activityService } from '../services/activityService.js';
 
 export const listSites = asyncHandler(async (req: AuthRequest, res: Response) => {
   const sites = await siteService.listSites();
@@ -46,6 +47,20 @@ export const updateSite = asyncHandler(async (req: AuthRequest, res: Response) =
   }
 
   const site = await siteService.updateSite(req.params.id, { ...result.data, photoUrl });
+  await activityService.logActivity({
+    userId: req.userId,
+    userName: req.userName || 'Unknown officer',
+    userRole: req.userRole || 'unknown',
+    action: result.data.status ? 'SITE_STATUS_UPDATE' : 'SITE_UPDATE',
+    entityType: 'SITE',
+    entityId: site.id,
+    siteId: site.id,
+    siteName: site.name,
+    details: result.data.status
+      ? `Updated site status to ${result.data.status}`
+      : `Updated site details for ${site.name}`,
+  });
+
   return sendSuccess(res, site);
 });
 

@@ -7,6 +7,7 @@ import {
   verifyRefreshToken,
   JwtPayload,
 } from '../utils/jwt.js';
+import { activityService } from './activityService.js';
 
 const prisma = new PrismaClient();
 
@@ -105,6 +106,7 @@ export class AuthService {
 
     // Store refresh token
     await this.storeRefreshToken(user.id, refreshToken);
+    await activityService.logLogin(user.id);
 
     return {
       user: {
@@ -112,6 +114,8 @@ export class AuthService {
         email: user.email,
         name: user.name,
         role: user.role,
+        assignedSiteId: user.assignedSiteId,
+        assignedLocation: user.assignedLocation,
       },
       accessToken,
       refreshToken,
@@ -195,6 +199,8 @@ export class AuthService {
         email: user.email,
         name: user.name,
         role: user.role,
+        assignedSiteId: user.assignedSiteId,
+        assignedLocation: user.assignedLocation,
       },
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -202,6 +208,7 @@ export class AuthService {
   }
 
   async logout(userId: string) {
+    await activityService.logLogout(userId);
     await prisma.session.deleteMany({ where: { userId } });
   }
 
@@ -220,6 +227,10 @@ export class AuthService {
       name: user.name,
       role: user.role,
       assignedSiteId: user.assignedSiteId,
+      assignedLocation: user.assignedLocation,
+      phone: user.phone,
+      avatarUrl: user.avatarUrl,
+      isActive: user.isActive,
       createdAt: user.createdAt,
     };
   }

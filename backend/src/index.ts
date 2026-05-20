@@ -10,6 +10,7 @@ import siteRoutes from './routes/siteRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
+import activityRoutes from './routes/activityRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +32,15 @@ app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 // Health Check
 // ─────────────────────────────────────────────────────────────────────────────
 
+app.get('/', (req, res) => {
+  res.json({
+    name: 'Sands Backend API',
+    status: 'ok',
+    health: '/health',
+    api: '/api',
+  });
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
@@ -45,6 +55,7 @@ app.use('/api/sites', siteRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/contacts', contactRoutes);
+app.use('/api/activities', activityRoutes);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error Handling

@@ -9,9 +9,8 @@ import {
   MessageSquareWarning,
   Newspaper,
   BarChart,
+  Activity,
   LogOut,
-  ShieldCheck,
-  Plus,
   Mail,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -22,6 +21,7 @@ import { AdminManageReports } from "./AdminManageReports";
 import { AdminManageBlogs } from "./AdminManageBlogs";
 import { AdminManageContacts } from "./AdminManageContacts";
 import { AdminAnalytics } from "./AdminAnalytics";
+import { AdminOfficerActivity } from "./AdminOfficerActivity";
 import { MakueniLogo } from "@/components/MakueniLogo";
 
 export function AdminDashboard() {
@@ -48,6 +48,8 @@ export function AdminDashboard() {
         return "Analytics";
       case "officers":
         return "Team Structure";
+      case "activity":
+        return "Officer Activity";
       case "sites":
         return "Sandsites Control";
       case "reports":
@@ -62,48 +64,54 @@ export function AdminDashboard() {
   };
 
   return (
-    <div className="h-screen w-full bg-slate-900 flex overflow-hidden font-sans">
+    <div className="min-h-screen w-full bg-slate-900 flex overflow-hidden font-sans">
       <Tabs
         defaultValue="overview"
         onValueChange={setActiveTab}
-        className="flex h-full w-full"
+        className="flex min-h-screen w-full flex-col lg:flex-row"
       >
         {/* Left Sidebar */}
-        <div className="w-[260px] shrink-0 flex flex-col justify-between py-8 px-4 text-white">
+        <div className="w-full lg:w-[260px] shrink-0 flex flex-col lg:justify-between gap-4 py-4 lg:py-8 px-4 text-white">
           <div>
-            <div className="flex items-center gap-3 px-4 mb-10">
+            <div className="flex items-center gap-3 px-2 lg:px-4 mb-4 lg:mb-10">
               <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
               <span className="font-bold text-xl tracking-tight text-white leading-none">
                 SAND SITES
               </span>
             </div>
 
-            <div className="px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+            <div className="px-2 lg:px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               Navigation
             </div>
 
-            <TabsList className="flex flex-col h-auto bg-transparent space-y-2 p-0 px-2 w-full">
+            <TabsList className="flex h-auto w-full flex-row lg:flex-col justify-start gap-2 overflow-x-auto bg-transparent p-0 px-0 lg:px-2 lg:space-y-2 lg:gap-0">
               <TabsTrigger
                 value="overview"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
               >
                 <LayoutDashboard className="h-4 w-4 mr-3" /> Dashboard
               </TabsTrigger>
               <TabsTrigger
                 value="analytics"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
               >
                 <BarChart className="h-4 w-4 mr-3" /> Analytics
               </TabsTrigger>
               <TabsTrigger
                 value="officers"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
               >
                 <Users className="h-4 w-4 mr-3" /> Officers
               </TabsTrigger>
               <TabsTrigger
+                value="activity"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <Activity className="h-4 w-4 mr-3" /> Activity
+              </TabsTrigger>
+              <TabsTrigger
                 value="messages"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
               >
                 <Mail className="h-4 w-4 mr-3" /> Inquiries
                 {newContactsCount > 0 && (
@@ -112,7 +120,7 @@ export function AdminDashboard() {
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
               >
                 <MessageSquareWarning className="h-4 w-4 mr-3" /> Reports
                 {newReportsCount > 0 && (
@@ -121,13 +129,13 @@ export function AdminDashboard() {
               </TabsTrigger>
               <TabsTrigger
                 value="sites"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
               >
                 <Map className="h-4 w-4 mr-3" /> Sandsites
               </TabsTrigger>
               <TabsTrigger
                 value="blogs"
-                className="justify-start w-full text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
               >
                 <Newspaper className="h-4 w-4 mr-3" /> Blogs
               </TabsTrigger>
@@ -135,7 +143,7 @@ export function AdminDashboard() {
           </div>
 
           {/* Bottom Profile Area */}
-          <div className="px-2">
+          <div className="px-0 lg:px-2">
             <div className="px-2 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               User Account
             </div>
@@ -166,9 +174,9 @@ export function AdminDashboard() {
         </div>
 
         {/* Main Nested Dashboard Area */}
-        <div className="flex-1 bg-slate-50/95 my-3 mr-3 rounded-[32px] overflow-hidden flex flex-col relative shadow-2xl border border-slate-700/50">
+        <div className="flex-1 bg-slate-50/95 lg:my-3 lg:mr-3 rounded-t-[28px] lg:rounded-[32px] overflow-hidden flex flex-col relative shadow-2xl border border-slate-700/50">
           {/* Scrollable Main Content */}
-          <div className="flex-1 overflow-y-auto px-10 pb-10 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pb-10 custom-scrollbar">
             <TabsContent value="overview" className="mt-0 outline-none h-full">
               <AdminOverview />
             </TabsContent>
@@ -177,6 +185,9 @@ export function AdminDashboard() {
             </TabsContent>
             <TabsContent value="officers" className="mt-0 outline-none h-full">
               <AdminManageOfficers />
+            </TabsContent>
+            <TabsContent value="activity" className="mt-0 outline-none h-full">
+              <AdminOfficerActivity />
             </TabsContent>
             <TabsContent value="messages" className="mt-0 outline-none h-full">
               <AdminManageContacts />

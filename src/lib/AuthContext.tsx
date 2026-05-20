@@ -40,6 +40,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             name: res.name,
             email: res.email,
             role: res.role.toLowerCase() as UserRole,
+            assignedSiteId: res.assignedSiteId || undefined,
+            assignedLocation: res.assignedLocation || undefined,
+            phone: res.phone || undefined,
+            avatarUrl: res.avatarUrl || undefined,
+            isActive: res.isActive ?? true,
             createdAt: new Date(res.createdAt).getTime(),
           };
           setProfile(userProfile);
@@ -80,6 +85,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name: res.user.name,
         email: res.user.email,
         role: res.user.role.toLowerCase() as UserRole,
+        assignedSiteId: res.user.assignedSiteId || undefined,
+        assignedLocation: res.user.assignedLocation || undefined,
         createdAt: Date.now(),
       };
 

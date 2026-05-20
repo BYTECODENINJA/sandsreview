@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { SandSite, Report, UserProfile, BlogPost, ContactSubmission } from '../types';
+import { ActivityLog, SandSite, Report, UserProfile, BlogPost, ContactSubmission } from '../types';
 import ApiClient from './apiClient';
 import { toast } from 'sonner';
 
@@ -9,16 +9,18 @@ export function useAdmin() {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [contacts, setContacts] = useState<ContactSubmission[]>([]);
+  const [activities, setActivities] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchAllData = useCallback(async (isPolling = false) => {
     try {
-      const [sitesData, reportsData, blogsData, usersData, contactsData] = await Promise.all([
+      const [sitesData, reportsData, blogsData, usersData, contactsData, activitiesData] = await Promise.all([
         ApiClient.listSites(),
         ApiClient.listReports(),
         ApiClient.listBlogs(),
         ApiClient.listUsers(),
         ApiClient.listContacts(),
+        ApiClient.listActivities(),
       ]);
 
       setSites(sitesData.map((s: any) => ({
@@ -51,6 +53,11 @@ export function useAdmin() {
       setContacts(contactsData.map((c: any) => ({
         ...c,
         createdAt: new Date(c.createdAt).getTime(),
+      })));
+
+      setActivities(activitiesData.map((activity: any) => ({
+        ...activity,
+        createdAt: new Date(activity.createdAt).getTime(),
       })));
 
     } catch (err) {
@@ -277,7 +284,7 @@ export function useAdmin() {
   };
 
   return {
-    sites, reports, blogs, users, contacts, loading,
+    sites, reports, blogs, users, contacts, activities, loading,
     addSite, addSiteWithImage, updateSite, deleteSite,
     addBlog, updateBlog, deleteBlog,
     updateReportStatus, addFeedback,

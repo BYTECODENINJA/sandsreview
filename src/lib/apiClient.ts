@@ -1,4 +1,4 @@
-import { BlogPost, ContactSubmission, Report, SandSite, UserProfile } from '@/types';
+import { ActivityLog, BlogPost, ContactSubmission, Report, SandSite, UserProfile } from '@/types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const ASSET_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '');
@@ -325,6 +325,11 @@ export class ApiClient {
   // Officers (admin)
   static async createOfficer(data: any) {
     return this.post('/auth/officers', data);
+  }
+
+  // Activity logs (admin)
+  static async listActivities(limit = 100) {
+    return this.get<ActivityLog[]>(`/activities?limit=${limit}`);
   }
 }
 

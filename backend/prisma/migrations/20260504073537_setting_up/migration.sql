@@ -1,8 +1,11 @@
 -- AlterTable
-ALTER TABLE `Contact` ALTER COLUMN `firstName` DROP DEFAULT,
-    ALTER COLUMN `lastName` DROP DEFAULT,
-    ALTER COLUMN `subject` DROP DEFAULT;
+ALTER TABLE `Contact`
+    ADD COLUMN `firstName` VARCHAR(191) NOT NULL,
+    ADD COLUMN `lastName` VARCHAR(191) NOT NULL,
+    ADD COLUMN `subject` VARCHAR(191) NOT NULL;
+
 
 -- AlterTable
-ALTER TABLE `Feedback` ALTER COLUMN `authorName` DROP DEFAULT,
-    ALTER COLUMN `authorRole` DROP DEFAULT;
+ALTER TABLE `Feedback`
+    ADD COLUMN `authorName` VARCHAR(191) NOT NULL,
+    ADD COLUMN `authorRole` VARCHAR(191) NOT NULL;

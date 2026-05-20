@@ -1,24 +1,36 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { Report, SandSite } from "@/types";
+import { Report } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportChat } from "@/components/ReportChat";
-import {
-  MessageSquare,
-  MapPin,
-  Search,
-  LogOut,
-  Power,
-  CheckCircle2,
-  AlertCircle
-} from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { motion } from "motion/react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  MessageSquare,
+  Power,
+  Search,
+} from "lucide-react";
 import { useOfficer } from "@/lib/useOfficer";
 import ApiClient from "@/lib/apiClient";
 import { toast } from "sonner";
+import { MakueniLogo } from "@/components/MakueniLogo";
+
+const filters = ["all", "OPEN", "IN_PROGRESS", "RESOLVED"] as const;
+
+function statusLabel(status: Report["status"] | "all") {
+  if (status === "OPEN") return "Pending";
+  if (status === "IN_PROGRESS") return "Investigating";
+  if (status === "RESOLVED") return "Resolved";
+  return "All";
+}
 
 export function OfficerDashboard() {
   const { profile, logout } = useAuth();
@@ -27,257 +39,417 @@ export function OfficerDashboard() {
   const [filter, setFilter] = useState<Report["status"] | "all">("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [toggling, setToggling] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
 
-  const mySite = profile?.assignedSiteId ? sites.find(s => s.id === profile.assignedSiteId) : null;
+  const mySite = profile?.assignedSiteId
+    ? sites.find((site) => site.id === profile.assignedSiteId)
+    : null;
+
+  const filteredReports = reports.filter((report) => {
+    const matchesFilter = filter === "all" || report.status === filter;
+    const query = searchTerm.toLowerCase();
+    const matchesSearch =
+      report.siteName.toLowerCase().includes(query) ||
+      report.message.toLowerCase().includes(query) ||
+      (report.subject || "").toLowerCase().includes(query);
+    return matchesFilter && matchesSearch;
+  });
+
+  const stats = [
+    { title: "Assigned Reports", value: reports.length },
+    { title: "Pending", value: reports.filter((r) => r.status === "OPEN").length },
+    { title: "Investigating", value: reports.filter((r) => r.status === "IN_PROGRESS").length },
+    { title: "Resolved", value: reports.filter((r) => r.status === "RESOLVED").length },
+  ];
 
   const toggleSiteStatus = async () => {
     if (!mySite || toggling) return;
     setToggling(true);
-    const newStatus = mySite.status === 'ACTIVE' ? 'CLOSED' : 'ACTIVE';
+    const newStatus = mySite.status === "ACTIVE" ? "CLOSED" : "ACTIVE";
     try {
       await ApiClient.updateSite(mySite.id, { status: newStatus });
       toast.success(`Site is now ${newStatus}`);
       await refresh();
-    } catch (error) {
+    } catch {
       toast.error("Failed to update site status");
     } finally {
       setToggling(false);
     }
   };
 
-  const filteredReports = reports.filter((r) => {
-    const matchesFilter = filter === "all" || r.status === filter;
-    const matchesSearch =
-      r.siteName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.message.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesFilter && matchesSearch;
-  });
-
   if (loading) {
     return (
-      <div className="container mx-auto py-24 text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-        <p className="text-muted-foreground font-bold uppercase tracking-widest">
-          Loading Reports...
-        </p>
+      <div className="h-screen w-full bg-slate-900 flex justify-center items-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/30">
-      <div className="container mx-auto py-12 px-4 md:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12 bg-white p-8 md:px-10 rounded-[2.5rem] shadow-sm border border-slate-100">
-        <div>
-          <h1 className="text-4xl font-black tracking-tighter mb-2 uppercase text-makueni-blue">
-            Staff Field Station
-          </h1>
-          <div className="flex flex-wrap items-center gap-4">
-            <p className="text-muted-foreground">
-              {profile?.assignedSiteId
-                ? `Monitoring conservation efforts at: ${sites.find((s) => s.id === profile.assignedSiteId)?.name || "Assigned Site"}`
-                : "Overseeing regional conservation reports and community oversight."}
-            </p>
-            {mySite && (
-              <Button
-                variant={mySite.status === 'ACTIVE' ? "outline" : "default"}
-                size="sm"
-                onClick={toggleSiteStatus}
-                disabled={toggling}
-                className={`rounded-full h-8 px-4 text-[10px] font-black uppercase tracking-widest gap-2 transition-all ${
-                  mySite.status === 'ACTIVE' 
-                    ? "border-green-200 text-green-600 hover:bg-green-50" 
-                    : "bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-200"
-                }`}
-              >
-                <Power className="w-3 h-3" />
-                {mySite.status === 'ACTIVE' ? "Site Active" : "Site Closed"}
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex gap-2">
-            <Badge
-              variant="outline"
-              className="px-4 py-2 rounded-full bg-white shadow-sm border-primary/20"
-            >
-              {reports.filter((r) => r.status === "OPEN").length} Pending
-            </Badge>
-            <Badge
-              variant="outline"
-              className="px-4 py-2 rounded-full bg-white shadow-sm border-accent/20"
-            >
-              {reports.filter((r) => r.status === "IN_PROGRESS").length}{" "}
-              Investigating
-            </Badge>
-          </div>
-          <Button
-            variant="outline"
-            onClick={logout}
-            className="rounded-xl border-2 border-slate-900 font-black flex gap-2 h-12 px-6"
-          >
-            <LogOut className="h-4 w-4" /> Sign Out
-          </Button>
-        </div>
-      </div>
+    <div className="min-h-screen w-full bg-slate-900 flex overflow-hidden font-sans">
+      <Tabs
+        defaultValue="overview"
+        onValueChange={setActiveTab}
+        className="flex min-h-screen w-full flex-col lg:flex-row"
+      >
+        <div className="w-full lg:w-[260px] shrink-0 flex flex-col lg:justify-between gap-4 py-4 lg:py-8 px-4 text-white">
+          <div>
+            <div className="flex items-center gap-3 px-2 lg:px-4 mb-4 lg:mb-10">
+              <MakueniLogo size="sm" className="h-8 w-8 text-green-400" />
+              <span className="font-bold text-xl tracking-tight text-white leading-none">
+                FIELD OFFICE
+              </span>
+            </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Reports List */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="flex flex-col gap-4">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-              <Input
-                placeholder="Search reports..."
-                className="pl-12 rounded-full border-2 border-slate-100 shadow-none h-14 bg-white text-base focus-visible:ring-primary/20"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+            <div className="px-2 lg:px-4 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              Navigation
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-2">
-              {(["all", "OPEN", "IN_PROGRESS", "RESOLVED"] as const).map(
-                (s) => (
-                  <Button
-                    key={s}
-                    variant={filter === s ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setFilter(s)}
-                    className={`rounded-full px-4 capitalize ${filter === s ? "bg-secondary text-white" : ""}`}
-                  >
-                    {s === "OPEN" ? "Pending" : s === "IN_PROGRESS" ? "Investigating" : s === "RESOLVED" ? "Resolved" : "All"}
-                  </Button>
-                ),
-              )}
-            </div>
+
+            <TabsList className="flex h-auto w-full flex-row lg:flex-col justify-start gap-2 overflow-x-auto bg-transparent p-0 lg:px-2 lg:space-y-2 lg:gap-0">
+              <TabsTrigger
+                value="overview"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <LayoutDashboard className="h-4 w-4 mr-3" /> Dashboard
+              </TabsTrigger>
+              <TabsTrigger
+                value="reports"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm relative"
+              >
+                <MessageSquare className="h-4 w-4 mr-3" /> Reports
+                {reports.some((report) => report.status === "OPEN") && (
+                  <span className="absolute right-4 top-1/2 hidden h-2 w-2 -translate-y-1/2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)] lg:block"></span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
+                value="site"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <MapPin className="h-4 w-4 mr-3" /> My Site
+              </TabsTrigger>
+            </TabsList>
           </div>
 
-          <div className="space-y-4 max-h-[700px] overflow-y-auto pr-2 custom-scrollbar">
-            {filteredReports.map((report) => (
-              <motion.div
-                key={report.id}
-                layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <Card
-                  className={`cursor-pointer transition-all border-2 shadow-sm hover:shadow-md rounded-[2rem] overflow-hidden ${
-                    selectedReport?.id === report.id
-                      ? "border-primary bg-primary/5"
-                      : "border-transparent bg-white hover:border-slate-200"
-                  }`}
-                  onClick={() => setSelectedReport(report)}
-                >
-                  <CardContent className="p-5">
-                    <div className="flex justify-between items-start mb-3">
-                      <Badge
-                        className={`rounded-full text-[10px] uppercase tracking-widest ${
-                          report.status === "OPEN"
-                            ? "bg-orange-100 text-orange-600"
-                            : report.status === "IN_PROGRESS"
-                              ? "bg-blue-100 text-blue-600"
-                              : "bg-green-100 text-green-600"
-                        }`}
-                      >
-                        {report.status}
-                      </Badge>
-                      <span className="text-[10px] font-bold text-muted-foreground">
-                        {new Date(report.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <h3 className="font-black tracking-tight text-lg mb-1 line-clamp-1">
-                      {report.subject || report.siteName}
-                    </h3>
-                    <div className="flex gap-2 mb-2">
-                      <Badge variant="outline" className="text-[9px] h-4 font-bold border-primary/20 text-primary uppercase">{report.category}</Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground line-clamp-2 mb-4">
-                      {report.message}
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-muted-foreground">
-                        <MessageSquare className="h-3 w-3" />
-                        Responses
-                      </div>
-                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-primary">
-                        View Chat
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-            {filteredReports.length === 0 && (
-              <div className="text-center py-16 bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
-                <AlertCircle className="w-8 h-8 text-slate-300 mx-auto mb-3" />
-                <p className="text-slate-400 font-black uppercase tracking-widest text-xs">
-                  No reports found
-                </p>
+          <div className="px-0 lg:px-2">
+            <div className="px-2 mb-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+              Officer Account
+            </div>
+            <div className="flex items-center gap-3 px-2 p-2 rounded-2xl mb-2">
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold truncate text-white">
+                  {profile?.name || "Officer"}
+                </div>
+                <div className="text-[10px] text-slate-400 truncate uppercase mt-0.5 tracking-wider">
+                  {mySite?.name || profile?.assignedLocation || "Field officer"}
+                </div>
               </div>
-            )}
+            </div>
+
+            <Button
+              variant="ghost"
+              onClick={logout}
+              className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-2xl h-12"
+            >
+              <LogOut className="h-4 w-4 mr-3" /> Sign Out
+            </Button>
           </div>
         </div>
 
-        {/* Chat Area */}
-        <div className="lg:col-span-2">
-          {selectedReport ? (
-            <div className="space-y-6">
-              <Card className="rounded-3xl border-none shadow-sm overflow-hidden bg-white">
-                <CardHeader className="bg-primary/5 border-b">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <CardTitle className="text-2xl font-black tracking-tighter uppercase">
-                        {selectedReport.subject || selectedReport.siteName}
-                      </CardTitle>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                        <MapPin className="h-4 w-4" />
-                        <span>{selectedReport.siteName || "General Feedback"} • Reported by {selectedReport.userName}</span>
-                      </div>
-                    </div>
-                    <Badge className="bg-secondary text-white rounded-full px-4 py-1">
-                      {selectedReport.category || selectedReport.issueType.replace("_", " ").toUpperCase()}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-6">
-                  {selectedReport.photoUrl && (
-                    <img
-                      src={ApiClient.getAssetUrl(selectedReport.photoUrl)}
-                      alt="Report"
-                      className="w-full h-64 object-cover rounded-2xl mb-6 shadow-md"
-                      referrerPolicy="no-referrer"
+        <div className="flex-1 bg-slate-50/95 lg:my-3 lg:mr-3 rounded-t-[28px] lg:rounded-[32px] overflow-hidden flex flex-col relative shadow-2xl border border-slate-700/50">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pb-10 custom-scrollbar">
+            <TabsContent value="overview" className="mt-0 outline-none">
+              <div className="space-y-6 animate-in fade-in zoom-in duration-500 mt-3">
+                <div className="flex flex-col gap-2 pt-4 sm:pt-6">
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                    Officer Dashboard
+                  </p>
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                    {mySite?.name || "Assigned Field Station"}
+                  </h1>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  {stats.map((stat) => (
+                    <Card key={stat.title} className="rounded-2xl border-none shadow-sm bg-white/70">
+                      <CardContent className="p-5">
+                        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                          {stat.title}
+                        </p>
+                        <p className="mt-2 text-3xl font-black text-slate-900">{stat.value}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                  <SitePanel mySite={mySite} toggling={toggling} onToggle={toggleSiteStatus} />
+                  <RecentReports reports={reports.slice(0, 5)} onSelect={(report) => {
+                    setSelectedReport(report);
+                    setActiveTab("reports");
+                  }} />
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="reports" className="mt-0 outline-none">
+              <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6 mt-3">
+                <div className="space-y-4 min-w-0">
+                  <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      placeholder="Search reports"
+                      className="pl-11 rounded-2xl border-slate-200 h-12 bg-white"
+                      value={searchTerm}
+                      onChange={(event) => setSearchTerm(event.target.value)}
                     />
-                  )}
-                  <div className="bg-slate-50 p-6 rounded-2xl border mb-8">
-                    <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">
-                      Original Report
-                    </h4>
-                    <p className="text-lg leading-relaxed">
-                      {selectedReport.message}
-                    </p>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {filters.map((status) => (
+                      <Button
+                        key={status}
+                        variant={filter === status ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setFilter(status)}
+                        className="rounded-xl whitespace-nowrap"
+                      >
+                        {statusLabel(status)}
+                      </Button>
+                    ))}
                   </div>
 
-                  <ReportChat report={selectedReport} />
-                </CardContent>
-              </Card>
-            </div>
-          ) : (
-            <div className="h-full min-h-[500px] flex flex-col items-center justify-center bg-white rounded-[3rem] border-2 border-dashed border-slate-200 p-12 text-center shadow-sm">
-              <div className="p-8 bg-slate-50 rounded-full mb-6">
-                <MessageSquare className="h-12 w-12 text-slate-300" />
+                  <div className="space-y-3 xl:max-h-[calc(100vh-250px)] overflow-y-auto pr-1 custom-scrollbar">
+                    {filteredReports.map((report) => (
+                      <ReportListItem
+                        key={report.id}
+                        report={report}
+                        selected={selectedReport?.id === report.id}
+                        onClick={() => setSelectedReport(report)}
+                      />
+                    ))}
+                    {filteredReports.length === 0 && (
+                      <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200">
+                        <AlertCircle className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+                        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">
+                          No reports found
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  {selectedReport ? (
+                    <ReportDetail report={selectedReport} />
+                  ) : (
+                    <div className="min-h-[420px] flex flex-col items-center justify-center bg-white rounded-3xl border border-dashed border-slate-200 p-8 text-center shadow-sm">
+                      <div className="p-5 bg-slate-50 rounded-2xl mb-5">
+                        <MessageSquare className="h-10 w-10 text-slate-300" />
+                      </div>
+                      <h3 className="text-xl font-black tracking-tight mb-2">Select a report</h3>
+                      <p className="text-muted-foreground max-w-xs text-sm">
+                        Choose a report to view the details and respond.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-              <h3 className="text-2xl font-black tracking-tighter uppercase mb-2">
-                Select a Report
-              </h3>
-              <p className="text-muted-foreground max-w-xs">
-                Choose a report from the list to view details and respond to the
-                citizen.
-              </p>
-            </div>
-          )}
+            </TabsContent>
+
+            <TabsContent value="site" className="mt-0 outline-none">
+              <div className="mt-3 max-w-3xl">
+                <SitePanel mySite={mySite} toggling={toggling} onToggle={toggleSiteStatus} />
+              </div>
+            </TabsContent>
+          </div>
         </div>
-      </div>
+      </Tabs>
     </div>
-    </div>
+  );
+}
+
+function SitePanel({
+  mySite,
+  toggling,
+  onToggle,
+}: {
+  mySite: any;
+  toggling: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Card className="rounded-3xl border-none shadow-sm bg-white/70 overflow-hidden">
+      <CardHeader className="border-b border-slate-100">
+        <CardTitle className="flex items-center gap-2 text-xl font-black tracking-tight">
+          <MapPin className="h-5 w-5 text-primary" />
+          Assigned Site
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-5 space-y-5">
+        {mySite ? (
+          <>
+            <div>
+              <h2 className="text-2xl font-black tracking-tight text-slate-900">{mySite.name}</h2>
+              <p className="mt-1 text-sm text-slate-500">{mySite.location}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge className="rounded-full bg-slate-900 text-white">{mySite.status}</Badge>
+              <Badge variant="outline" className="rounded-full capitalize">
+                {mySite.condition}
+              </Badge>
+            </div>
+            <Button
+              onClick={onToggle}
+              disabled={toggling}
+              className={`rounded-2xl h-11 gap-2 ${
+                mySite.status === "ACTIVE"
+                  ? "bg-red-600 hover:bg-red-700 text-white"
+                  : "bg-green-600 hover:bg-green-700 text-white"
+              }`}
+            >
+              <Power className="h-4 w-4" />
+              {mySite.status === "ACTIVE" ? "Close Site" : "Activate Site"}
+            </Button>
+          </>
+        ) : (
+          <div className="py-12 text-center text-slate-400">
+            <MapPin className="mx-auto mb-3 h-8 w-8 opacity-40" />
+            <p className="text-xs font-bold uppercase tracking-widest">
+              No assigned site
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RecentReports({
+  reports,
+  onSelect,
+}: {
+  reports: Report[];
+  onSelect: (report: Report) => void;
+}) {
+  return (
+    <Card className="rounded-3xl border-none shadow-sm bg-white/70 overflow-hidden">
+      <CardHeader className="border-b border-slate-100">
+        <CardTitle className="flex items-center gap-2 text-xl font-black tracking-tight">
+          <Clock className="h-5 w-5 text-primary" />
+          Recent Reports
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-3">
+        {reports.map((report) => (
+          <button
+            key={report.id}
+            type="button"
+            onClick={() => onSelect(report)}
+            className="w-full rounded-2xl p-4 text-left hover:bg-slate-50 transition-colors"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 truncate">{report.subject || report.siteName}</p>
+                <p className="mt-1 text-xs text-slate-500 line-clamp-2">{report.message}</p>
+              </div>
+              <Badge variant="outline" className="rounded-full text-[10px] shrink-0">
+                {statusLabel(report.status)}
+              </Badge>
+            </div>
+          </button>
+        ))}
+        {reports.length === 0 && (
+          <div className="py-12 text-center text-slate-400">
+            <CheckCircle2 className="mx-auto mb-3 h-8 w-8 opacity-40" />
+            <p className="text-xs font-bold uppercase tracking-widest">
+              No recent reports
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ReportListItem({
+  report,
+  selected,
+  onClick,
+}: {
+  report: Report;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Card
+      className={`cursor-pointer rounded-2xl border shadow-sm transition-all ${
+        selected ? "border-slate-900 bg-white" : "border-transparent bg-white/80 hover:border-slate-200"
+      }`}
+      onClick={onClick}
+    >
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start gap-3 mb-3">
+          <Badge
+            className={`rounded-full text-[10px] uppercase tracking-widest ${
+              report.status === "OPEN"
+                ? "bg-orange-100 text-orange-700"
+                : report.status === "IN_PROGRESS"
+                  ? "bg-blue-100 text-blue-700"
+                  : "bg-green-100 text-green-700"
+            }`}
+          >
+            {statusLabel(report.status)}
+          </Badge>
+          <span className="text-[10px] font-bold text-muted-foreground shrink-0">
+            {new Date(report.createdAt).toLocaleDateString()}
+          </span>
+        </div>
+        <h3 className="font-black tracking-tight text-base mb-1 line-clamp-1">
+          {report.subject || report.siteName}
+        </h3>
+        <p className="text-xs text-muted-foreground line-clamp-2">{report.message}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ReportDetail({ report }: { report: Report }) {
+  return (
+    <Card className="rounded-3xl border-none shadow-sm overflow-hidden bg-white">
+      <CardHeader className="bg-slate-50 border-b">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
+          <div className="min-w-0">
+            <CardTitle className="text-xl sm:text-2xl font-black tracking-tight">
+              {report.subject || report.siteName}
+            </CardTitle>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+              <MapPin className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {report.siteName || "General Feedback"} by {report.userName}
+              </span>
+            </div>
+          </div>
+          <Badge className="bg-slate-900 text-white rounded-full px-4 py-1 w-fit">
+            {report.category || report.issueType.replace("_", " ").toUpperCase()}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 sm:p-6">
+        {report.photoUrl && (
+          <img
+            src={ApiClient.getAssetUrl(report.photoUrl)}
+            alt="Report"
+            className="w-full max-h-80 object-cover rounded-2xl mb-6 shadow-sm"
+            referrerPolicy="no-referrer"
+          />
+        )}
+        <div className="bg-slate-50 p-5 rounded-2xl border mb-6">
+          <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">
+            Original Report
+          </h4>
+          <p className="text-sm sm:text-base leading-relaxed">{report.message}</p>
+        </div>
+        <ReportChat report={report} />
+      </CardContent>
+    </Card>
   );
 }
