@@ -16,4 +16,5 @@ export * from './Blog';
 export * from './BlogDetail';
 export * from './Legal';
 export * from './Contact';
+export * from './ResetPassword';
 export * from './AdminManageContacts';

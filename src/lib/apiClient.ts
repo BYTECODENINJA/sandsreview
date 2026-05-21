@@ -128,6 +128,14 @@ export class ApiClient {
     return res;
   }
 
+  static async requestPasswordReset(email: string) {
+    return this.post<any>('/auth/request-reset', { email });
+  }
+
+  static async resetPassword(password: string) {
+    return this.post<any>('/auth/reset-password', { password });
+  }
+
   static async logout() {
     await this.post('/auth/logout');
     this.clearTokens();
@@ -246,6 +254,14 @@ export class ApiClient {
 
   static async getBlog(id: string) {
     return this.get(`/blogs/${id}`);
+  }
+
+  static async listResetRequests() {
+    return this.get<any[]>('/auth/reset-requests');
+  }
+
+  static async approvePasswordResetRequest(id: string) {
+    return this.patch<any>(`/auth/reset-requests/${id}/approve`);
   }
 
   static async createBlog(data: any, imageFile?: File) {

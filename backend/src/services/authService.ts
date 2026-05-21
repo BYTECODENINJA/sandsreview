@@ -116,10 +116,99 @@ export class AuthService {
         role: user.role,
         assignedSiteId: user.assignedSiteId,
         assignedLocation: user.assignedLocation,
+        forceReset: user.forceReset,
       },
       accessToken,
       refreshToken,
     };
+  }
+
+  async requestPasswordReset(email: string) {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      return;
+    }
+
+    await prisma.passwordResetRequest.create({
+      data: {
+        userId: user.id,
+        email: user.email,
+      },
+    });
+  }
+
+  async resetPassword(userId: string, password: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          passwordHash,
+          forceReset: false,
+        },
+      });
+
+      await tx.passwordResetRequest.updateMany({
+        where: {
+          userId,
+          status: 'APPROVED',
+        },
+        data: {
+          status: 'PROCESSED',
+          processedAt: new Date(),
+        },
+      });
+    });
+  }
+
+  async listResetRequests() {
+    return prisma.passwordResetRequest.findMany({
+      where: { status: 'PENDING' },
+      include: {
+        user: true,
+      },
+      orderBy: {
+        requestedAt: 'desc',
+      },
+    });
+  }
+
+  async approvePasswordResetRequest(requestId: string, approverId: string) {
+    const request = await prisma.passwordResetRequest.findUnique({
+      where: { id: requestId },
+    });
+
+    if (!request) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Password reset request not found');
+    }
+
+    if (request.status !== 'PENDING') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Password reset request has already been processed');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.passwordResetRequest.update({
+        where: { id: requestId },
+        data: {
+          status: 'APPROVED',
+          processedAt: new Date(),
+          processedById: approverId,
+        },
+      });
+
+      await tx.user.update({
+        where: { id: request.userId },
+        data: {
+          forceReset: true,
+        },
+      });
+    });
   }
 
   async refresh(refreshToken: string) {
@@ -201,6 +290,7 @@ export class AuthService {
         role: user.role,
         assignedSiteId: user.assignedSiteId,
         assignedLocation: user.assignedLocation,
+        forceReset: user.forceReset,
       },
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -231,6 +321,7 @@ export class AuthService {
       phone: user.phone,
       avatarUrl: user.avatarUrl,
       isActive: user.isActive,
+      forceReset: user.forceReset,
       createdAt: user.createdAt,
     };
   }

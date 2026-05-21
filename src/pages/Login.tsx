@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/AuthContext";
+import ApiClient from "@/lib/apiClient";
 import { Button } from "@/components/ui/button";
 import { Navigate, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
@@ -7,10 +8,12 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 export function Login() {
-  const navigate = useNavigate();
-  const { user, loading, isAdmin, isOfficer, login } = useAuth();
+  const { user, profile, loading, isAdmin, isOfficer, login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [isRequestingReset, setIsRequestingReset] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -24,6 +27,7 @@ export function Login() {
     );
   }
   if (user) {
+    if (profile?.forceReset) return <Navigate to="/reset-password" replace />;
     if (isAdmin) return <Navigate to="/admin" replace />;
     if (isOfficer) return <Navigate to="/officer" replace />;
     return <Navigate to="/" replace />;
@@ -46,8 +50,28 @@ export function Login() {
     }
   };
 
+  const handleRequestPasswordReset = async () => {
+    if (!resetEmail) {
+      toast.error("Please enter an email address.");
+      return;
+    }
+
+    setIsRequestingReset(true);
+    try {
+      await ApiClient.requestPasswordReset(resetEmail);
+      toast.success("If an account exists, a reset request has been queued.");
+      setShowResetModal(false);
+      setResetEmail("");
+    } catch (error: any) {
+      toast.error(error.message || "Unable to request password reset.");
+    } finally {
+      setIsRequestingReset(false);
+    }
+  };
+
   return (
-    <div className="relative flex min-h-screen items-center justify-center p-4 overflow-hidden bg-white">
+    <>
+      <div className="relative flex min-h-screen items-center justify-center p-4 overflow-hidden bg-white">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -95,12 +119,13 @@ export function Login() {
                 <label className="text-sm font-semibold text-slate-700 block">
                   Password
                 </label>
-                <a
-                  href="#"
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(true)}
                   className="text-xs text-blue-600 hover:text-blue-700 font-medium"
                 >
                   Forgot password?
-                </a>
+                </button>
               </div>
               <div className="relative flex items-center">
                 <input
@@ -139,5 +164,60 @@ export function Login() {
         </div>
       </motion.div>
     </div>
+
+      {showResetModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4 py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+          >
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Forgot password?</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Enter the email on your account and we will queue a reset request.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="text-slate-400 transition hover:text-slate-600"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <label className="block text-sm font-medium text-slate-700">Email address</label>
+              <input
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="staff@makueni.go.ke"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+              />
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(false)}
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <Button
+                  type="button"
+                  onClick={handleRequestPasswordReset}
+                  disabled={isRequestingReset}
+                  className="h-11 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white"
+                >
+                  {isRequestingReset ? "Requesting..." : "Request reset"}
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      ) : null}
+    </>
   );
 }

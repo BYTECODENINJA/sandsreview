@@ -20,14 +20,40 @@ model User {
   updatedAt        DateTime   @updatedAt
   phone            String?    @db.VarChar(20)
   assignedLocation String?    @db.VarChar(255)
+  forceReset       Boolean    @default(false)
   feedback         Feedback[]
   reports          Report[]
   sessions         Session[]
   assignedSites    Site[]     @relation("SiteOfficer")
   activityLogs     ActivityLog[]
+  passwordResetRequests PasswordResetRequest[]
+  processedResetRequests PasswordResetRequest[] @relation("ResetProcessedBy")
 
   @@index([email])
   @@index([role])
+}
+
+model PasswordResetRequest {
+  id            String                 @id @default(cuid())
+  userId        String
+  email         String                 @db.VarChar(255)
+  status        PasswordResetStatus    @default(PENDING)
+  requestedAt   DateTime               @default(now())
+  processedAt   DateTime?
+  processedById String?
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  processedBy   User?                  @relation("ResetProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+}
+
+enum PasswordResetStatus {
+  PENDING
+  APPROVED
+  PROCESSED
+  DECLINED
 }
 
 model ActivityLog {

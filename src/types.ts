@@ -22,6 +22,7 @@ export interface UserProfile {
   phone?: string;
   avatarUrl?: string;
   isActive?: boolean;
+  forceReset?: boolean;
   createdAt: number;
 }
 

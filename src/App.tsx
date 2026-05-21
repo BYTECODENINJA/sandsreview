@@ -9,6 +9,8 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
+  useNavigate,
 } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { ContactBar } from "@/components/ContactBar";
@@ -27,6 +29,7 @@ import {
   BlogDetail,
   Legal,
   Contact,
+  ResetPassword,
 } from "@/pages";
 
 function ProtectedRoute({
@@ -55,10 +58,25 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+function ForceResetGuard() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, profile, loading } = useAuth();
+
+  React.useEffect(() => {
+    if (!loading && user && profile?.forceReset && location.pathname !== '/reset-password') {
+      navigate('/reset-password', { replace: true });
+    }
+  }, [loading, user, profile, location.pathname, navigate]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <Router>
+        <ForceResetGuard />
         <div className="min-h-screen bg-background font-sans antialiased flex flex-col">
           <ContactBar />
           <Navbar />
@@ -74,6 +92,14 @@ export default function App() {
               <Route path="/privacy" element={<Legal />} />
               <Route path="/terms" element={<Legal />} />
               <Route path="/contact" element={<Contact />} />
+              <Route
+                path="/reset-password"
+                element={
+                  <ProtectedRoute>
+                    <ResetPassword />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/admin"
                 element={

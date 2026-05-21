@@ -5,6 +5,8 @@ import {
   RegisterSchema,
   LoginSchema,
   RefreshTokenSchema,
+  RequestPasswordResetSchema,
+  ResetPasswordSchema,
 } from '../utils/validators.js';
 import { authService } from '../services/authService.js';
 import { AuthRequest } from '../middleware/errors.js';
@@ -61,4 +63,43 @@ export const getProfile = asyncHandler(async (req: AuthRequest, res: Response) =
 
   const data = await authService.getProfile(req.userId);
   return sendSuccess(res, data);
+});
+
+export const requestPasswordReset = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const result = RequestPasswordResetSchema.safeParse(req.body);
+  if (!result.success) return handleValidationError(res, result.error);
+
+  await authService.requestPasswordReset(result.data.email);
+  return sendSuccess(res, { message: 'If an account exists for that email, a request has been queued.' });
+});
+
+export const resetPassword = asyncHandler(async (req: AuthRequest, res: Response) => {
+  if (!req.userId) {
+    return sendError(res, HttpStatus.UNAUTHORIZED, 'Not authenticated');
+  }
+
+  const result = ResetPasswordSchema.safeParse(req.body);
+  if (!result.success) return handleValidationError(res, result.error);
+
+  await authService.resetPassword(req.userId, result.data.password);
+  return sendSuccess(res, { message: 'Password updated successfully' });
+});
+
+export const listResetRequests = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const requests = await authService.listResetRequests();
+  return sendSuccess(res, requests);
+});
+
+export const approvePasswordReset = asyncHandler(async (req: AuthRequest, res: Response) => {
+  if (!req.userId) {
+    return sendError(res, HttpStatus.UNAUTHORIZED, 'Not authenticated');
+  }
+
+  const { id } = req.params;
+  if (!id) {
+    return sendError(res, HttpStatus.BAD_REQUEST, 'Reset request id is required');
+  }
+
+  await authService.approvePasswordResetRequest(id, req.userId);
+  return sendSuccess(res, { message: 'Password reset request approved and user will be forced to reset their password.' });
 });

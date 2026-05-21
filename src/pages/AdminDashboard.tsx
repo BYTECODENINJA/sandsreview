@@ -22,6 +22,7 @@ import { AdminManageBlogs } from "./AdminManageBlogs";
 import { AdminManageContacts } from "./AdminManageContacts";
 import { AdminAnalytics } from "./AdminAnalytics";
 import { AdminOfficerActivity } from "./AdminOfficerActivity";
+import { ResetManager } from "@/components/admin/ResetManager";
 import { MakueniLogo } from "@/components/MakueniLogo";
 
 export function AdminDashboard() {
@@ -139,6 +140,12 @@ export function AdminDashboard() {
               >
                 <Newspaper className="h-4 w-4 mr-3" /> Blogs
               </TabsTrigger>
+              <TabsTrigger
+                value="resets"
+                className="justify-start w-auto lg:w-full whitespace-nowrap text-left px-4 py-3 rounded-2xl data-[state=active]:bg-white/10 data-[state=active]:text-white text-slate-400 hover:text-slate-100 transition-all font-medium text-sm"
+              >
+                <Mail className="h-4 w-4 mr-3" /> Reset Manager
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -200,6 +207,9 @@ export function AdminDashboard() {
             </TabsContent>
             <TabsContent value="blogs" className="mt-0 outline-none h-full">
               <AdminManageBlogs />
+            </TabsContent>
+            <TabsContent value="resets" className="mt-0 outline-none h-full">
+              <ResetManager />
             </TabsContent>
           </div>
         </div>

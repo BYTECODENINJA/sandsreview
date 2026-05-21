@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             phone: res.phone || undefined,
             avatarUrl: res.avatarUrl || undefined,
             isActive: res.isActive ?? true,
+            forceReset: res.forceReset ?? false,
             createdAt: new Date(res.createdAt).getTime(),
           };
           setProfile(userProfile);
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role: res.user.role.toLowerCase() as UserRole,
         assignedSiteId: res.user.assignedSiteId || undefined,
         assignedLocation: res.user.assignedLocation || undefined,
+        forceReset: res.user.forceReset ?? false,
         createdAt: Date.now(),
       };
 
